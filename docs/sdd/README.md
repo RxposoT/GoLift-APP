@@ -20,7 +20,7 @@ GL-003A integrada no PR #18 cobre ownership e erros nos percursos existentes. A 
 
 ## Coordenação e revisão
 
-O A0 atribui as fatias, reserva ficheiros partilhados e coordena até três especialistas ativos. Cada tarefa usa a sua branch, worktree e PR. Um agente diferente do autor revê o head completo atual. As regras de desenvolvimento estão no [workflow do projeto](../WORKFLOW.md).
+O A0 atribui as fatias, reserva ficheiros partilhados e coordena até três especialistas ativos. Cada tarefa usa a sua branch e PR, e também uma worktree no computador do utilizador. Um agente diferente do autor revê o head completo atual. As regras de desenvolvimento estão no [workflow do projeto](../WORKFLOW.md).
 
 O relatório de revisão inclui `A0-REVIEW head=<sha> result=approved`, autor, agente revisor, critérios de aceitação, testes, bloqueios e confirmação A0. Um novo head exige revisão atualizada. A0 integra em develop depois da CI atual e dos gates operacionais. Main e produção dependem de aprovação explícita do utilizador.
 
