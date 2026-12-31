@@ -384,26 +384,22 @@ export default function WorkoutActive() {
     return `${minutos.toString().padStart(2, "0")}:${segs.toString().padStart(2, "0")}`;
   }
 
+  // Séries não concluídas não ficam gravadas, por isso a posição pode não bater certo com o número
+  function getSerieAnterior(exercicioId: number, serieIndex: number): Serie | undefined {
+    const exercicio = exercicios.find((ex) => ex.id === exercicioId);
+    return exercicio?.previousSeries?.find((s) => s.numero === serieIndex + 1);
+  }
+
   function getPlaceholder(exercicioId: number, serieIndex: number, campo: "peso" | "repeticoes"): string {
-    const exercicio = exercicios.find((ex: any) => ex.id === exercicioId);
-    if (!exercicio?.previousSeries || !exercicio.previousSeries[serieIndex]) {
-      return "-";
-    }
-    return campo === "peso" ? exercicio.previousSeries[serieIndex].peso : exercicio.previousSeries[serieIndex].repeticoes;
+    return getSerieAnterior(exercicioId, serieIndex)?.[campo] ?? "-";
   }
 
   function autoFillFromPrevious(exercicioId: number, serieIndex: number) {
-    const exercicio = exercicios.find((ex: any) => ex.id === exercicioId);
-    if (!exercicio?.previousSeries || !exercicio.previousSeries[serieIndex]) {
-      return;
-    }
-    const previousSerie = exercicio.previousSeries[serieIndex];
-    if (!exercicio.series[serieIndex].peso) {
-      atualizarSerie(exercicioId, serieIndex, "peso", previousSerie.peso);
-    }
-    if (!exercicio.series[serieIndex].repeticoes) {
-      atualizarSerie(exercicioId, serieIndex, "repeticoes", previousSerie.repeticoes);
-    }
+    const serie = exercicios.find((ex) => ex.id === exercicioId)?.series[serieIndex];
+    const anterior = getSerieAnterior(exercicioId, serieIndex);
+    if (!serie || !anterior) return;
+    if (!serie.peso) atualizarSerie(exercicioId, serieIndex, "peso", anterior.peso);
+    if (!serie.repeticoes) atualizarSerie(exercicioId, serieIndex, "repeticoes", anterior.repeticoes);
   }
 
   const atualizarSerie = useCallback(
@@ -431,11 +427,11 @@ export default function WorkoutActive() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       startRestTimer();
 
-      // Cascade auto-fill: preencher série seguinte com os valores atuais
+      // Sem dados da última vez, preencher a série seguinte com os valores atuais
       if (exercicio && serieAtual) {
         const nextIndex = serieIndex + 1;
         const nextSerie = exercicio.series[nextIndex];
-        if (nextSerie && !nextSerie.peso && !nextSerie.repeticoes) {
+        if (nextSerie && !nextSerie.peso && !nextSerie.repeticoes && !getSerieAnterior(exercicioId, nextIndex)) {
           // Usar os valores preenchidos ou os do treino anterior
           const pesoParaCopiar = serieAtual.peso || getPlaceholder(exercicioId, serieIndex, "peso");
           const repsParaCopiar = serieAtual.repeticoes || getPlaceholder(exercicioId, serieIndex, "repeticoes");

@@ -16,6 +16,7 @@ import { metricsApi, workoutApi, planoApi } from "../../services/api";
 import { useTheme } from "../../styles/theme";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { formatTime, formatRelativeDate } from "../../utils/format";
+import { calcularProntidao } from "../../utils/prontidao";
 import { generateStreakWeek } from "../../utils/streak";
 import { ActiveWorkoutCard } from "../../components/workout/ActiveWorkoutCard";
 import StreakBar from "../../components/StreakBar";
@@ -158,8 +159,7 @@ export default function Home() {
   async function guardarDiagnosticoDiario() {
     if (!user?.id) return;
     const { sonoHoras, sonoQualidade, energia, stress } = dailyCheckinRef.current;
-    const score = Math.round(sonoQualidade * 2 + energia * 2 + Math.min((sonoHoras / 8) * 2, 2) + (6 - stress) * 2);
-    const prontidao = Math.max(1, Math.min(score, 10));
+    const prontidao = calcularProntidao(dailyCheckinRef.current);
     const { error } = await supabase.from("daily_readiness").upsert({
       user_id: user.id, data: getTodayKey(), sono_horas: sonoHoras, sono_qualidade: sonoQualidade,
       energia, stress, musculo_dolorido: [], prontidao_score: prontidao,
