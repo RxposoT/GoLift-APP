@@ -267,7 +267,7 @@ export default function Workouts() {
         <View style={{ paddingHorizontal: 24 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg }}>
             <Text variant="title3">Os meus treinos</Text>
-            <Button variant="duo" size="sm" icon={<Ionicons name="add" size={16} color="white" />} onPress={openCreateFlow}>Criar</Button>
+            <Button variant="duo" size="sm" icon="add" onPress={openCreateFlow}>Criar</Button>
           </View>
 
           {myWorkouts.length === 0 ? (

@@ -333,7 +333,7 @@ export default function GorilaCoach() {
                 variant="primary"
                 size="lg"
                 onPress={() => startChat("dor")}
-                icon={<Ionicons name="heart-dislike-outline" size={20} color={theme.accent} />}
+                icon="heart-dislike-outline"
               >
                 Tenho uma Dor ou Lesão
               </Button>
@@ -342,7 +342,7 @@ export default function GorilaCoach() {
                 variant="primary"
                 size="lg"
                 onPress={() => startChat("duvida")}
-                icon={<Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.accent} />}
+                icon="chatbubble-ellipses-outline"
               >
                 Quero Tirar uma Dúvida
               </Button>
