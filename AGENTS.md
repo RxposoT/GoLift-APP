@@ -1,5 +1,11 @@
 # GoLift — Project Context
 
+## Regra geral: nada sem aprovação prévia
+
+- Nada é implementado, seja o que for, sem o utilizador saber antes e ver um exemplo visual.
+- Só se começa a implementar depois de o utilizador aprovar esse exemplo.
+- A regra aplica-se a todos os agentes e a qualquer tipo de alteração, incluindo correções.
+
 ## Design System
 
 Before any design/UI work, read:
