@@ -37,6 +37,28 @@ export const metricsApi = {
     }));
   },
 
+  /**
+   * Carga máxima de cada exercício. null: nunca foi feito. Ausente: não foi possível ler.
+   * Consulta workout_sets porque get_user_records só devolve os 20 exercícios com mais carga.
+   */
+  getCargasMaximas: async (userId: string, exercicioIds: number[]): Promise<Record<number, number | null>> => {
+    const maximas: Record<number, number | null> = {};
+    await Promise.all(
+      exercicioIds.map(async (exercicioId) => {
+        const { data, error } = await supabase
+          .from("workout_sets")
+          .select("peso, session:workout_sessions!inner(user_id)")
+          .eq("exercise_id", exercicioId)
+          .eq("session.user_id", userId)
+          .order("peso", { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle();
+        if (!error) maximas[exercicioId] = data ? Number(data.peso ?? 0) : null;
+      })
+    );
+    return maximas;
+  },
+
   getExerciseHistory: async (userId: string, exercicioId: number) => {
     // 1. Get the last sessions where this exercise was performed using !inner join
     const { data: sessionData, error: sessionError } = await supabase

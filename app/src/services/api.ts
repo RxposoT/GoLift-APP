@@ -8,6 +8,7 @@ export { planoApi } from "./api/plano";
 export { weightApi } from "./api/weight";
 export { pushApi } from "./api/push";
 export { adminApi } from "./api/admin";
+export { xpApi } from "./api/xp";
 
 import { authApi } from "./api/auth";
 import { userApi } from "./api/user";

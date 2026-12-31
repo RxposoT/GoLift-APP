@@ -18,7 +18,7 @@ import { useTheme } from "../../styles/theme";
 import { Text, Button } from "../../components/ui";
 import { RestPanel } from "../../components/workout/RestPanel";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
-import { workoutApi, metricsApi, planoApi } from "../../services/api";
+import { workoutApi, metricsApi, planoApi, xpApi } from "../../services/api";
 import { activeWorkout } from "../../services/activeWorkout";
 import {
   iniciarCronometro,
@@ -28,6 +28,7 @@ import {
   segundosRestantes,
 } from "../../utils/cronometro";
 import { parsePeso, seriesAnteriores, type ExercicioAtivo, type Serie } from "../../utils/series";
+import { calcularXp } from "../../utils/xp";
 
 // ─────────────────────────────────────────────────────────────
 // Linha de série — isolada num componente próprio para que o
@@ -198,6 +199,7 @@ export default function WorkoutActive() {
   const restTimer = descansoAte === null ? null : segundosRestantes(descansoAte, agora);
 
   const terminadoRef = useRef(false);
+  const aConcluirRef = useRef(false);
 
   // Animações
   const contentFade = useRef(new Animated.Value(0)).current;
@@ -490,6 +492,7 @@ export default function WorkoutActive() {
   }
 
   async function concluirTreino() {
+    if (aConcluirRef.current) return;
     const temSeriesConcluidas = exercicios.some((ex: any) => ex.series.some((s: any) => s.concluida));
     if (!temSeriesConcluidas) {
       Alert.alert("Atenção", "Completa pelo menos uma série antes de terminar.");
@@ -500,6 +503,9 @@ export default function WorkoutActive() {
       {
         text: "Concluir",
         onPress: async () => {
+          // Um segundo toque durante a gravação duplicava o treino e o XP
+          if (aConcluirRef.current) return;
+          aConcluirRef.current = true;
           try {
             const todasAsSeries: { id_exercicio: number; numero_serie: number; repeticoes: number; peso: number }[] = [];
             for (const exercicio of exercicios) {
@@ -513,41 +519,17 @@ export default function WorkoutActive() {
               }
             }
             
+            // Ler os recordes antes de gravar: depois já incluem este treino
+            const feitos = [...new Set(todasAsSeries.map((s) => s.id_exercicio))];
+            const cargasMaximas = await metricsApi.getCargasMaximas(user!.id, feitos).catch(() => ({}));
+            const { total: xpEarned, linhas: xpLinhas } = calcularXp(exercicios, cargasMaximas);
+
             // Guardar sessão
             const sessionResult = await workoutApi.saveSession(user!.id, Number(id), tempoDecorrido, todasAsSeries);
             await terminarTreinoEmCurso();
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-            // Calcular XP Ganho
-            let xpEarned = 0;
-            const records = await metricsApi.getRecords(user!.id).catch(() => []);
-            
-            for (const exercicio of exercicios) {
-              const completedSets = exercicio.series.filter((s: any) => s.concluida);
-              if (completedSets.length === 0) continue;
-              
-              const currentMaxWeight = Math.max(...completedSets.map((s: any) => parsePeso(s.peso)));
-              const exerciseRecord = records.find((r: any) => r.nome_exercicio === exercicio.nome);
-              
-              if (!exerciseRecord) {
-                xpEarned += 20; // Primeira vez
-              } else {
-                if (currentMaxWeight > (exerciseRecord.peso || 0)) {
-                  xpEarned += 25; // Recorde
-                } else {
-                  const prevMax = exercicio.previousSeries
-                    ? Math.max(...exercicio.previousSeries.map((s: any) => parsePeso(s.peso)))
-                    : 0;
-                  if (prevMax > 0 && currentMaxWeight > prevMax) {
-                    xpEarned += 15; // Aumentou carga
-                  } else {
-                    xpEarned += 10; // Normal
-                  }
-                }
-              }
-            }
-            
-            if (xpEarned === 0) xpEarned = 10; // Garantia mínima
+            const nivelAtual = await xpApi.creditar(user!.id, xpEarned).catch(() => null);
 
             const volume = todasAsSeries.reduce((acc, s) => acc + s.peso * s.repeticoes, 0);
             const exerciciosPayload = exercicios
@@ -579,9 +561,13 @@ export default function WorkoutActive() {
                 volume: String(Math.round(volume)),
                 exercicios: JSON.stringify(exerciciosPayload),
                 xpEarned: String(xpEarned),
+                xpLinhas: JSON.stringify(xpLinhas),
+                nivel: String(nivelAtual?.nivel ?? ""),
+                xpAtual: String(nivelAtual?.xp ?? ""),
               },
             });
           } catch (error) {
+            aConcluirRef.current = false;
             console.error("Erro ao concluir treino:", error);
             Alert.alert("Erro", "Não foi possível guardar o treino");
           }
