@@ -24,7 +24,8 @@ jest.mock("posthog-react-native", () => {
   const posthog = { capture: jest.fn() };
   return { usePostHog: () => posthog };
 });
-jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+let mockUser: { id: string } | null = { id: "u1" };
+jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("../../src/styles/theme", () => {
   const { darkTheme, typography } = jest.requireActual("../../src/styles/themes");
   return { useTheme: () => darkTheme, useThemePreference: () => ({ isDark: true }), typography };
@@ -48,6 +49,7 @@ describe("ecrã de treino", () => {
   let mudarEstadoDaApp: (estado: any) => void;
 
   beforeEach(async () => {
+    mockUser = { id: "u1" };
     await activeWorkout.apagar("u1");
     jest.useFakeTimers();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
@@ -204,6 +206,16 @@ describe("ecrã de treino", () => {
     expect((await peso()).props.value).toBe("80");
     expect(screen.getByLabelText("Marcar como não concluída")).toBeTruthy();
     expect(screen.getByText(/^10:0\d$/)).toBeTruthy();
+  });
+
+  it("mantém o treino guardado se a sessão da conta terminar a meio", async () => {
+    render(<WorkoutActive />);
+    fireEvent.changeText(await peso(), "80");
+    await act(async () => {});
+    mockUser = null;
+    screen.rerender(<WorkoutActive />);
+    await act(async () => {});
+    expect((await activeWorkout.ler("u1"))?.exercicios[0].series[0].peso).toBe("80");
   });
 
   it("apaga o treino em curso depois de o gravar", async () => {
