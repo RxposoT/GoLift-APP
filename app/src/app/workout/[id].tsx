@@ -19,6 +19,7 @@ import { Text, Button } from "../../components/ui";
 import { RestPanel } from "../../components/workout/RestPanel";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { workoutApi, metricsApi, planoApi } from "../../services/api";
+import { activeWorkout } from "../../services/activeWorkout";
 import {
   iniciarCronometro,
   pausar,
@@ -26,14 +27,7 @@ import {
   segundosDecorridos,
   segundosRestantes,
 } from "../../utils/cronometro";
-import { parsePeso, seriesAnteriores, type Serie } from "../../utils/series";
-
-interface ExercicioAtivo {
-  id: number;
-  nome: string;
-  series: Serie[];
-  previousSeries?: Serie[]; // Dados do treino anterior
-}
+import { parsePeso, seriesAnteriores, type ExercicioAtivo, type Serie } from "../../utils/series";
 
 // ─────────────────────────────────────────────────────────────
 // Linha de série — isolada num componente próprio para que o
@@ -203,6 +197,8 @@ export default function WorkoutActive() {
   const tempoDecorrido = segundosDecorridos(cronometro, agora);
   const restTimer = descansoAte === null ? null : segundosRestantes(descansoAte, agora);
 
+  const terminadoRef = useRef(false);
+
   // Animações
   const contentFade = useRef(new Animated.Value(0)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -210,7 +206,7 @@ export default function WorkoutActive() {
   const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
-    loadWorkout();
+    retomarOuCarregar();
     planoApi
       .getPlan(user!.id)
       .then((d: any) => {
@@ -269,6 +265,51 @@ export default function WorkoutActive() {
     const hora = Date.now();
     setAgora(hora);
     setCronometro((c) => (c.pausadoEm === null ? pausar(c, hora) : retomar(c, hora)));
+  }
+
+  // Guarda o treino a cada alteração, para o poder retomar se a app fechar
+  useEffect(() => {
+    if (exercicios.length === 0 || terminadoRef.current) return;
+    activeWorkout.guardar(user!.id, {
+      treinoId: Number(id),
+      nome: workout?.nome || "Treino",
+      exercicios,
+      cronometro,
+    });
+  }, [exercicios, cronometro, workout?.nome, id, user]);
+
+  async function terminarTreinoEmCurso() {
+    terminadoRef.current = true;
+    await activeWorkout.apagar(user!.id);
+  }
+
+  async function retomarOuCarregar() {
+    const emCurso = await activeWorkout.ler(user!.id);
+    if (!emCurso) return loadWorkout();
+    if (emCurso.treinoId !== Number(id)) {
+      Alert.alert(
+        "Treino em curso",
+        `Tens o treino "${emCurso.nome}" por terminar. Se começares um novo, perdes esse progresso.`,
+        [
+          { text: "Voltar", style: "cancel", onPress: () => router.back() },
+          { text: "Começar novo", style: "destructive", onPress: comecarNovo },
+        ],
+        { cancelable: false }
+      );
+      return;
+    }
+    setWorkout({ nome: emCurso.nome });
+    setExercicios(emCurso.exercicios);
+    setCronometro(emCurso.cronometro);
+    setAgora(Date.now());
+    setLoading(false);
+  }
+
+  function comecarNovo() {
+    const hora = Date.now();
+    setAgora(hora);
+    setCronometro(iniciarCronometro(hora));
+    return loadWorkout();
   }
 
   async function loadWorkout() {
@@ -444,7 +485,8 @@ export default function WorkoutActive() {
       {
         text: "Cancelar",
         style: "destructive",
-        onPress: () => {
+        onPress: async () => {
+          await terminarTreinoEmCurso();
           router.back();
         },
       },
@@ -477,6 +519,7 @@ export default function WorkoutActive() {
             
             // Guardar sessão
             const sessionResult = await workoutApi.saveSession(user!.id, Number(id), tempoDecorrido, todasAsSeries);
+            await terminarTreinoEmCurso();
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
             // Calcular XP Ganho
