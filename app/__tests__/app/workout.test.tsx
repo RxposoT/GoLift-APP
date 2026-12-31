@@ -33,7 +33,7 @@ jest.mock("../../src/styles/theme", () => {
 jest.mock("../../src/hooks/useAndroidInsets", () => ({ useAndroidInsets: () => ({ safeTop: 0 }) }));
 jest.mock("../../src/services/api", () => ({
   workoutApi: { getUserWorkouts: jest.fn(), getWorkoutExercises: jest.fn(), saveSession: jest.fn() },
-  metricsApi: { getHistory: jest.fn(), getSessionDetails: jest.fn(), getRecords: jest.fn() },
+  metricsApi: { getHistory: jest.fn(), getSessionDetails: jest.fn(), getCargasMaximas: jest.fn() },
   xpApi: { creditar: jest.fn() },
   planoApi: { getPlan: jest.fn().mockResolvedValue(null) },
 }));
@@ -63,7 +63,7 @@ describe("ecrã de treino", () => {
     api.getSessionDetails.mockResolvedValue({
       exercicios: [{ id_exercicio: 7, series: [{ numero_serie: 1, repeticoes: 8, peso: 62.5 }] }],
     });
-    api.getRecords.mockResolvedValue([]);
+    api.getCargasMaximas.mockResolvedValue({});
     api.saveSession.mockResolvedValue({ id_sessao: 2 });
     api.creditar.mockResolvedValue({ xp: 50, nivel: 1 });
   });
@@ -263,15 +263,16 @@ describe("ecrã de treino", () => {
 
   it("compara com os recordes anteriores à sessão e credita o XP uma vez", async () => {
     // Depois de gravar, os recordes já incluem a sessão atual.
-    api.getRecords.mockImplementation(async () => [
-      { exercise_id: 7, peso: api.saveSession.mock.calls.length ? 70 : 62.5 },
-    ]);
+    api.getCargasMaximas.mockImplementation(async () => ({
+      7: api.saveSession.mock.calls.length ? 70 : 62.5,
+    }));
     render(<WorkoutActive />);
     fireEvent.changeText(await peso(), "70");
     concluirSerie();
     await concluirTreino();
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
 
+    expect(api.getCargasMaximas).toHaveBeenCalledWith("u1", [7]);
     expect(api.creditar.mock.calls).toEqual([["u1", 25]]);
     expect((router.replace as jest.Mock).mock.lastCall[0].params).toMatchObject({
       xpEarned: "25",
@@ -279,5 +280,37 @@ describe("ecrã de treino", () => {
       nivel: "1",
       xpAtual: "50",
     });
+  });
+
+  it("ignora uma segunda conclusão enquanto grava", async () => {
+    let gravar!: (v: any) => void;
+    api.saveSession.mockReturnValue(new Promise((ok) => { gravar = ok; }));
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    fireEvent.press(screen.getByText("Concluir Treino"));
+    const concluir = (Alert.alert as jest.Mock).mock.lastCall[2].find((b: any) => b.text === "Concluir").onPress;
+    await act(async () => {
+      concluir();
+      concluir();
+    });
+    fireEvent.press(screen.getByText("Concluir Treino"));
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    await act(async () => gravar({ id_sessao: 2 }));
+
+    expect(api.saveSession).toHaveBeenCalledTimes(1);
+    expect(api.creditar).toHaveBeenCalledTimes(1);
+  });
+
+  it("deixa concluir de novo se a gravação falhar", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    api.saveSession.mockRejectedValueOnce(new Error("sem rede"));
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    await concluirTreino();
+    await concluirTreino();
+    expect(api.saveSession).toHaveBeenCalledTimes(2);
+    expect(api.creditar).toHaveBeenCalledTimes(1);
   });
 });

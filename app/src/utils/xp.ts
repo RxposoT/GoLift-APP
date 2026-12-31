@@ -22,10 +22,13 @@ const XP: Record<MotivoXp, number> = {
 
 export const xpDoNivel = (nivel: number) => nivel * 100;
 
-/** XP por exercício. Os recordes têm de ser lidos antes de gravar a sessão atual. */
+/**
+ * XP por exercício. As cargas máximas têm de ser lidas antes de gravar a sessão atual:
+ * null é um exercício nunca feito e a ausência é um histórico que não foi possível ler.
+ */
 export function calcularXp(
   exercicios: ExercicioAtivo[],
-  recordes: { exercise_id: number; peso: number | null }[]
+  cargasMaximas: Record<number, number | null>
 ): { total: number; linhas: LinhaXp[] } {
   const linhas: LinhaXp[] = [];
   for (const { id, nome, series, previousSeries } of exercicios) {
@@ -33,12 +36,12 @@ export function calcularXp(
     if (feitas.length === 0) continue;
 
     const carga = Math.max(...feitas.map((s) => parsePeso(s.peso)));
-    const recorde = recordes.find((r) => r.exercise_id === id);
+    const recorde = cargasMaximas[id];
     const cargaAnterior = Math.max(0, ...(previousSeries ?? []).map((s) => parsePeso(s.peso)));
 
     let motivo: MotivoXp = "Concluído";
-    if (!recorde && !previousSeries) motivo = "Primeira vez";
-    else if (recorde && carga > Number(recorde.peso ?? 0)) motivo = "Novo recorde";
+    if (recorde === null) motivo = "Primeira vez";
+    else if (recorde !== undefined && carga > recorde) motivo = "Novo recorde";
     else if (cargaAnterior > 0 && carga > cargaAnterior) motivo = "Mais carga do que na última vez";
     linhas.push({ nome, motivo, xp: XP[motivo] });
   }

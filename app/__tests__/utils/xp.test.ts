@@ -7,11 +7,11 @@ const ex = (peso: string, anterior?: string) => ({
   series: [serie(peso)],
   previousSeries: anterior === undefined ? undefined : [serie(anterior)],
 });
-const recorde = (peso: number) => [{ exercise_id: 7, peso }];
+const recorde = (peso: number | null) => ({ 7: peso });
 
 describe("calcularXp", () => {
   it.each([
-    ["Primeira vez", 20, ex("60"), []],
+    ["Primeira vez", 20, ex("60"), recorde(null)],
     ["Novo recorde", 25, ex("62,5", "60"), recorde(62)],
     ["Mais carga do que na última vez", 15, ex("62,5", "60"), recorde(70)],
     ["Concluído", 10, ex("60", "60"), recorde(60)],
@@ -22,8 +22,13 @@ describe("calcularXp", () => {
     });
   });
 
-  it("não trata como primeira vez um exercício já feito sem recorde conhecido", () => {
-    expect(calcularXp([ex("0", "0")], []).linhas[0].motivo).toBe("Concluído");
+  it("não trata como primeira vez um exercício já feito sem carga", () => {
+    expect(calcularXp([ex("0")], recorde(0)).linhas[0].motivo).toBe("Concluído");
+  });
+
+  it("não inventa primeira vez nem recorde quando não conseguiu ler o histórico", () => {
+    expect(calcularXp([ex("60")], {}).linhas[0].motivo).toBe("Concluído");
+    expect(calcularXp([ex("62,5", "60")], {}).linhas[0].motivo).toBe("Mais carga do que na última vez");
   });
 
   it("ignora exercícios sem séries concluídas", () => {

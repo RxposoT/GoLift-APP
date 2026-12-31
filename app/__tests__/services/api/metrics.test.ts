@@ -157,4 +157,44 @@ describe("metricsApi", () => {
       expect(result.avgDuration).toBe(0);
     });
   });
+
+  describe("getCargasMaximas", () => {
+    // Uma consulta por exercício: o resultado depende do exercise_id pedido.
+    function porExercicio(resultados: Record<number, any>) {
+      const consultas: any[] = [];
+      mockFrom.mockImplementation(() => {
+        const q: any = {};
+        ["select", "order", "limit"].forEach((m) => { q[m] = jest.fn().mockReturnValue(q); });
+        q.eq = jest.fn((coluna: string, valor: any) => {
+          if (coluna === "exercise_id") q.id = valor;
+          return q;
+        });
+        q.maybeSingle = jest.fn(async () => resultados[q.id]);
+        consultas.push(q);
+        return q;
+      });
+      return consultas;
+    }
+
+    afterEach(() => mockFrom.mockImplementation(() => buildQuery(mockFromResult)));
+
+    it("devolve o máximo, 0 para exercícios sem carga e null para os nunca feitos", async () => {
+      const consultas = porExercicio({
+        7: { data: { peso: 62.5 }, error: null },
+        8: { data: { peso: 0 }, error: null },
+        9: { data: null, error: null },
+      });
+      expect(await metricsApi.getCargasMaximas("u1", [7, 8, 9])).toEqual({ 7: 62.5, 8: 0, 9: null });
+      consultas.forEach((q) => {
+        expect(q.eq).toHaveBeenCalledWith("session.user_id", "u1");
+        expect(q.order).toHaveBeenCalledWith("peso", { ascending: false, nullsFirst: false });
+        expect(q.limit).toHaveBeenCalledWith(1);
+      });
+    });
+
+    it("deixa de fora os exercícios que não conseguiu ler", async () => {
+      porExercicio({ 7: { data: null, error: { message: "sem rede" } }, 8: { data: { peso: 40 }, error: null } });
+      expect(await metricsApi.getCargasMaximas("u1", [7, 8])).toEqual({ 8: 40 });
+    });
+  });
 });

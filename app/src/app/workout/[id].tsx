@@ -199,6 +199,7 @@ export default function WorkoutActive() {
   const restTimer = descansoAte === null ? null : segundosRestantes(descansoAte, agora);
 
   const terminadoRef = useRef(false);
+  const aConcluirRef = useRef(false);
 
   // Animações
   const contentFade = useRef(new Animated.Value(0)).current;
@@ -491,6 +492,7 @@ export default function WorkoutActive() {
   }
 
   async function concluirTreino() {
+    if (aConcluirRef.current) return;
     const temSeriesConcluidas = exercicios.some((ex: any) => ex.series.some((s: any) => s.concluida));
     if (!temSeriesConcluidas) {
       Alert.alert("Atenção", "Completa pelo menos uma série antes de terminar.");
@@ -501,6 +503,9 @@ export default function WorkoutActive() {
       {
         text: "Concluir",
         onPress: async () => {
+          // Um segundo toque durante a gravação duplicava o treino e o XP
+          if (aConcluirRef.current) return;
+          aConcluirRef.current = true;
           try {
             const todasAsSeries: { id_exercicio: number; numero_serie: number; repeticoes: number; peso: number }[] = [];
             for (const exercicio of exercicios) {
@@ -515,8 +520,9 @@ export default function WorkoutActive() {
             }
             
             // Ler os recordes antes de gravar: depois já incluem este treino
-            const recordes = await metricsApi.getRecords(user!.id).catch(() => []);
-            const { total: xpEarned, linhas: xpLinhas } = calcularXp(exercicios, recordes);
+            const feitos = [...new Set(todasAsSeries.map((s) => s.id_exercicio))];
+            const cargasMaximas = await metricsApi.getCargasMaximas(user!.id, feitos).catch(() => ({}));
+            const { total: xpEarned, linhas: xpLinhas } = calcularXp(exercicios, cargasMaximas);
 
             // Guardar sessão
             const sessionResult = await workoutApi.saveSession(user!.id, Number(id), tempoDecorrido, todasAsSeries);
@@ -561,6 +567,7 @@ export default function WorkoutActive() {
               },
             });
           } catch (error) {
+            aConcluirRef.current = false;
             console.error("Erro ao concluir treino:", error);
             Alert.alert("Erro", "Não foi possível guardar o treino");
           }
