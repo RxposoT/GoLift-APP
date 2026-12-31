@@ -1,10 +1,31 @@
 # Workflow de desenvolvimento GoLift
 
+## Percurso de uma tarefa
+
+A0 é o agente principal. Primeiro corrigem-se as falhas da app, depois começam as melhorias.
+
+1. A0 cria a tarefa, uma falha ou melhoria de cada vez, e atribui um agente.
+2. O agente da tarefa mostra ao utilizador um exemplo visual do que muda, antes e depois, ainda sem código.
+3. O utilizador aprova ou pede mudanças. Sem aprovação, a tarefa fica parada.
+4. O agente implementa o que foi aprovado num ramo próprio e abre um PR para develop.
+5. A0 garante que outro agente revê o PR e entrega ao utilizador um resumo em linguagem simples.
+6. Com a revisão aprovada e a CI verde, A0 integra em develop sem esperar por nova aprovação. Se o resultado for diferente do exemplo aprovado, volta ao passo 2.
+
+A integração automática vale apenas para develop. Main e produção exigem sempre aprovação explícita do utilizador.
+
+| Mudança | Exemplo visual |
+|---|---|
+| Ecrãs | Imagem do ecrã antes e depois |
+| Cálculos | Os mesmos dados com o resultado atual e o novo |
+| Segurança e servidor | Esquema de quem consegue fazer o quê, antes e depois |
+| Base de dados | Tabelas antes e depois, e efeito nos dados existentes |
+| Documentos e configuração | Texto antigo e novo |
+
 ## Branches, agentes e worktrees
 
-`main` é a referência de produção. `develop` integra funcionalidades para staging e beta interna TestFlight. Cada tarefa aprovada tem uma branch, uma worktree, um agente autor e um PR. A0 mantém até três especialistas ativos, reserva ficheiros partilhados e integra PRs um de cada vez.
+`main` é a referência de produção. `develop` integra funcionalidades para staging e beta interna TestFlight. Cada tarefa aprovada tem uma branch, um agente autor e um PR. A0 mantém até três especialistas ativos, reserva ficheiros partilhados e integra PRs um de cada vez.
 
-O checkout principal fica como referência. A implementação acontece numa worktree ligada em `.worktrees/<GL-ID>-<slug>`. Confirmar a branch e a pasta antes de editar. O helper valida o destino, recusa caminhos reutilizados e cria a branch a partir de `origin/develop`.
+Um agente com uma cópia isolada do repositório trabalha diretamente na branch da tarefa. No computador do utilizador, a worktree é obrigatória: o checkout principal fica como referência e a implementação acontece numa worktree ligada em `.worktrees/<GL-ID>-<slug>`. Confirmar a branch e a pasta antes de editar. O helper valida o destino, recusa caminhos reutilizados e cria a branch a partir de `origin/develop`.
 
 ```sh
 git fetch --prune origin
@@ -19,13 +40,13 @@ Branches seguem `<tipo>/<GL-ID>-<slug>`, por exemplo `fix/GL-003A-session-owner`
 ## Ciclo SDD e entrega
 
 1. A0 aprova spec, critérios de aceitação, contratos, ficheiros reservados e dependências da fatia.
-2. O autor implementa na sua worktree e faz commits após cada alteração coerente. Comunica progresso a cada 30–60 minutos de trabalho.
+2. O autor implementa na branch da tarefa e faz commits após cada alteração coerente. Comunica progresso a cada 30–60 minutos de trabalho.
 3. O autor publica a branch e abre um PR Draft para develop com evidências e rollback. Uma tarefa grande divide-se antes da implementação.
 4. Outro agente revê o SHA completo atual, os critérios de aceitação e o diff, incluindo ficheiros gerados e binários.
 5. A0 verifica o relatório, a ausência de bloqueios e a CI atual. Depois integra por merge commit, preservando os commits da feature.
-6. Depois do merge, A0 atualiza a tarefa. Remove a worktree apenas quando está limpa, o trabalho está no remoto e a branch está integrada.
+6. Depois do merge, A0 atualiza a tarefa. Remove a worktree, quando existe, apenas se está limpa, o trabalho está no remoto e a branch está integrada.
 
-Um autor por migração. Contratos partilhados entram primeiro e os consumidores dependem desse SHA. Resolver conflitos na worktree da feature, repetir a validação e atualizar o relatório. Branches publicadas recebem commits adicionais e merges de develop. O histórico partilhado permanece preservado.
+Um autor por migração. Contratos partilhados entram primeiro e os consumidores dependem desse SHA. Resolver conflitos na branch da feature, repetir a validação e atualizar o relatório. Branches publicadas recebem commits adicionais e merges de develop. O histórico partilhado permanece preservado.
 
 ## Commits e dimensão
 
