@@ -136,5 +136,49 @@ describe("ecrã de treino", () => {
     concluirSerie();
     passarEmSegundoPlano(2 * 60_000);
     expect(screen.queryByText("Descanso")).toBeNull();
+
+  const placeholders = () =>
+    [1, 2, 3].map((n) => screen.getByLabelText(`Peso para série ${n} de Supino`).props.placeholder);
+
+  function ultimaVez(...series: [number, number, number][]) {
+    api.getSessionDetails.mockResolvedValue({
+      exercicios: [
+        {
+          id_exercicio: 7,
+          series: series.map(([numero_serie, peso, repeticoes]) => ({ numero_serie, peso, repeticoes })),
+        },
+      ],
+    });
+  }
+
+  it("mantém a carga anterior de cada série ao concluir a de cima", async () => {
+    ultimaVez([1, 60, 10], [2, 62.5, 8], [3, 65, 6]);
+    render(<WorkoutActive />);
+    await peso();
+    for (let i = 0; i < 3; i++) {
+      concluirSerie();
+      act(() => jest.advanceTimersByTime(200));
+    }
+    expect((await concluirTreino()).map((s: any) => [s.peso, s.repeticoes])).toEqual([
+      [60, 10],
+      [62.5, 8],
+      [65, 6],
+    ]);
+  });
+
+  it("copia a série concluída para a seguinte quando esta não tem dados anteriores", async () => {
+    ultimaVez([1, 60, 10]);
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    act(() => jest.advanceTimersByTime(200));
+    expect(screen.getByLabelText("Peso para série 2 de Supino").props.value).toBe("60");
+  });
+
+  it("associa as cargas anteriores pelo número da série", async () => {
+    ultimaVez([2, 62.5, 8], [3, 65, 6]);
+    render(<WorkoutActive />);
+    await peso();
+    expect(placeholders()).toEqual(["0", "62,5", "65"]);
   });
 });
