@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import WorkoutActive from "../../src/app/workout/[id]";
 import { metricsApi, workoutApi } from "../../src/services/api";
@@ -39,9 +39,15 @@ function carregarNoAlerta(botao: string) {
 }
 
 describe("ecrã de treino", () => {
+  let mudarEstadoDaApp: (estado: any) => void;
+
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, ouvinte) => {
+      mudarEstadoDaApp = ouvinte;
+      return { remove: jest.fn() } as any;
+    });
     api.getUserWorkouts.mockResolvedValue([{ id_treino: 5, nome: "Peito" }]);
     api.getWorkoutExercises.mockResolvedValue({ exercicios: [{ id: 7, nome: "Supino" }] });
     api.getHistory.mockResolvedValue([{ id_sessao: 1, id_treino: 5 }]);
@@ -82,5 +88,53 @@ describe("ecrã de treino", () => {
     expect((await peso()).props.value).toBe("22,5");
     concluirSerie();
     expect((await concluirTreino())[0].peso).toBe(22.5);
+  });
+
+  function passarEmSegundoPlano(ms: number) {
+    act(() => mudarEstadoDaApp("background"));
+    jest.setSystemTime(Date.now() + ms);
+    act(() => mudarEstadoDaApp("active"));
+  }
+
+  it("continua a contar o treino com a app em segundo plano", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    passarEmSegundoPlano(25 * 60_000);
+    expect(screen.getByText("25:00")).toBeTruthy();
+  });
+
+  it("mantém a pausa manual ao voltar à app", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    fireEvent.press(screen.getByLabelText("Pausar treino"));
+    passarEmSegundoPlano(25 * 60_000);
+    expect(screen.getByText("00:00")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Retomar treino"));
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByText("00:05")).toBeTruthy();
+  });
+
+  it("mostra o descanso, ajusta-o e deixa saltar", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    expect(screen.getByText("90")).toBeTruthy();
+    act(() => jest.advanceTimersByTime(18_000));
+    // O ecrã atualiza de segundo a segundo, por isso pode estar até 1 s atrasado.
+    const restante = Number(screen.getByText(/^7[23]$/).props.children);
+    fireEvent.press(screen.getByText("+15s"));
+    expect(screen.getByText(String(restante + 15))).toBeTruthy();
+    fireEvent.press(screen.getByText("-15s"));
+    expect(screen.getByText(String(restante))).toBeTruthy();
+    fireEvent.press(screen.getByText("Saltar"));
+    expect(screen.queryByText("Descanso")).toBeNull();
+  });
+
+  it("termina o descanso que acabou em segundo plano", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    passarEmSegundoPlano(2 * 60_000);
+    expect(screen.queryByText("Descanso")).toBeNull();
   });
 });
