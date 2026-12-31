@@ -14,6 +14,8 @@ export const lightTheme = {
   accent: '#005CE6',
   accentGreen: '#34C759',
   accentBlue: '#005CE6',
+  buttonPrimary: '#005CE6',
+  onButtonPrimary: '#FFFFFF',
 
   streakBase: '#F2F2F7',
   danger: '#FF3B30',
@@ -35,6 +37,9 @@ export const darkTheme = {
   accent: '#0A84FF',
   accentGreen: '#30D158',
   accentBlue: '#0A84FF',
+  // Mais escuro do que o accent para o texto branco cumprir 4,5:1.
+  buttonPrimary: '#005CE6',
+  onButtonPrimary: '#FFFFFF',
 
   streakBase: '#1C1C1E',
   danger: '#FF3B30',

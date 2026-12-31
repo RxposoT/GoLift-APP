@@ -252,17 +252,18 @@ export default function Register() {
         <View style={{ paddingVertical: spacing.lg, gap: spacing.sm }}>
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             {stepIndex > 0 && (
-              <Button variant="secondary" onPress={() => setStep(step === "perfil" ? "conta" : "perfil")} style={{ flex: 1 }}>
+              <Button variant="secondary" size="lg" onPress={() => setStep(step === "perfil" ? "conta" : "perfil")} style={{ flex: 1 }}>
                 Voltar
               </Button>
             )}
             <Button
               variant="primary"
+              size="lg"
               loading={loading}
               onPress={step === "objetivo" ? handleRegister : handleNext}
               style={{ flex: stepIndex > 0 ? 1 : undefined, width: stepIndex === 0 ? "100%" : undefined }}
             >
-              {step === "objetivo" ? "Criar Conta" : "Continuar"}
+              {step === "objetivo" ? "Criar conta" : "Continuar"}
             </Button>
           </View>
 

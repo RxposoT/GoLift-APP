@@ -304,7 +304,7 @@ export default function AIReport() {
               Podes também gerar manualmente.
             </Text>
 
-            <Button variant="primary" size="lg" icon="sparkles" onPress={generateReport} style={{ borderRadius: R.xl }}>
+            <Button variant="primary" size="lg" icon="sparkles" onPress={generateReport}>
               Gerar Relatório
             </Button>
           </View>

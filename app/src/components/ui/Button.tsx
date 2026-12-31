@@ -7,35 +7,44 @@ import {
   StyleProp,
   ViewStyle,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../../styles/theme";
+import type { Theme } from "../../styles/theme";
 import { Text } from "./Text";
-import { radius, spacing, opacity, shadow } from "../../styles/tokens";
+import { radius, spacing, opacity } from "../../styles/tokens";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "duo";
 type Size = "sm" | "md" | "lg" | "xl";
 
-type ButtonProps = PressableProps & {
+type ButtonProps = Omit<PressableProps, "style"> & {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
-  icon?: React.ReactNode;
+  /** Nome de um Ionicon, que herda a cor do texto, ou um elemento próprio. */
+  icon?: keyof typeof Ionicons.glyphMap | React.ReactElement;
   haptic?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
-const VARIANT_STYLES: Record<Variant, { bg: string; text: string; pressedBg: string; borderBottom?: string }> = {
-  primary: { bg: "accent", text: "#FFFFFF", pressedBg: "primary" },
-  secondary: { bg: "backgroundSecondary", text: "text", pressedBg: "backgroundTertiary" },
-  ghost: { bg: "backgroundSecondary", text: "#FFFFFF", pressedBg: "backgroundTertiary" },
-  danger: { bg: "#FF3B30", text: "#FFFFFF", pressedBg: "#D32F2F" },
-  duo: { bg: "transparent", text: "accent", pressedBg: "transparent", borderBottom: "accent" },
+type VariantColors = { bg: keyof Theme; text: keyof Theme };
+
+const PRIMARY: VariantColors = { bg: "buttonPrimary", text: "onButtonPrimary" };
+const NEUTRAL: VariantColors = { bg: "backgroundTertiary", text: "text" };
+
+const VARIANT_COLORS: Record<Variant, VariantColors> = {
+  primary: PRIMARY,
+  duo: PRIMARY,
+  secondary: NEUTRAL,
+  ghost: NEUTRAL,
+  danger: { bg: "danger", text: "onButtonPrimary" },
 };
 
-const SIZE_STYLES: Record<Size, { px: number; py: number; iconSize: number }> = {
-  sm: { px: spacing.lg, py: spacing.sm, iconSize: 16 },
-  md: { px: spacing.xl, py: spacing.md, iconSize: 18 },
-  lg: { px: spacing.xxl, py: spacing.lg, iconSize: 20 },
-  xl: { px: spacing.xxl, py: spacing.xl, iconSize: 24 },
+const SIZE_STYLES: Record<Size, { px: number; minHeight: number; iconSize: number; fontSize: number }> = {
+  sm: { px: 18, minHeight: 44, iconSize: 18, fontSize: 15 },
+  md: { px: spacing.xl, minHeight: 48, iconSize: 18, fontSize: 15 },
+  lg: { px: spacing.xxl, minHeight: 54, iconSize: 20, fontSize: 17 },
+  xl: { px: spacing.xxl, minHeight: 60, iconSize: 24, fontSize: 19 },
 };
 
 export function Button({
@@ -51,129 +60,59 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
-  const variantStyle = VARIANT_STYLES[variant];
+  const colors = VARIANT_COLORS[variant];
+  const textColor = theme[colors.text];
   const sizeStyle = SIZE_STYLES[size];
+  const inactive = !!disabled || loading;
 
-  const handlePress = useCallback(
-    (e: any) => {
-      if (haptic && !disabled && !loading) {
+  const handlePress = useCallback<NonNullable<PressableProps["onPress"]>>(
+    (e) => {
+      if (haptic) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
       onPress?.(e);
     },
-    [haptic, disabled, loading, onPress]
+    [haptic, onPress]
   );
-
-  const containerStyle: StyleProp<ViewStyle> = [
-    {
-      backgroundColor: variant === "duo" ? "transparent" : ((theme[variantStyle.bg as keyof typeof theme] as string) || variantStyle.bg),
-      paddingHorizontal: sizeStyle.px,
-      paddingVertical: variant === "duo" ? sizeStyle.py + 4 : sizeStyle.py,
-      borderRadius: variant === "duo" ? 16 : radius.md,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: spacing.sm,
-      opacity: disabled ? 0.4 : 1,
-    },
-    variant === "primary" || variant === "secondary"
-      ? shadow(1, theme.background === "#080808")
-      : null,
-    style as ViewStyle,
-  ];
-
-  if (variant === "duo" || variant === "primary") {
-    const shadowColor = theme.accent;
-    return (
-      <Pressable
-        onPress={handlePress}
-        disabled={disabled || loading}
-        style={({ pressed }) => [
-          {
-            backgroundColor: disabled ? "transparent" : shadowColor,
-            borderRadius: 10,
-            opacity: disabled ? 0.4 : 1,
-            marginTop: pressed && !disabled ? 4 : 0,
-            marginBottom: pressed && !disabled ? 0 : 4,
-          },
-          style as ViewStyle,
-        ]}
-        {...rest}
-      >
-        {({ pressed }) => (
-          <View
-            style={[
-              {
-                backgroundColor: theme.background,
-                borderColor: shadowColor,
-                borderWidth: 2,
-                borderRadius: 10,
-                paddingHorizontal: sizeStyle.px,
-                paddingVertical: sizeStyle.py,
-                alignItems: "center",
-                justifyContent: "center",
-                flexDirection: "row",
-                gap: spacing.sm,
-                transform: [{ translateY: pressed && !disabled ? 0 : -4 }],
-              },
-            ]}
-          >
-            {loading ? (
-              <ActivityIndicator size="small" color={shadowColor} />
-            ) : (
-              <>
-                {icon && <View style={{ width: sizeStyle.iconSize, height: sizeStyle.iconSize }}>{icon}</View>}
-                {typeof children === "string" ? (
-                  <Text
-                    style={{
-                      color: shadowColor,
-                      fontWeight: "600",
-                      fontSize: size === "sm" ? 13 : size === "md" ? 15 : size === "lg" ? 17 : 19,
-                    }}
-                  >
-                    {children}
-                  </Text>
-                ) : (
-                  children
-                )}
-              </>
-            )}
-          </View>
-        )}
-      </Pressable>
-    );
-  }
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inactive, busy: loading }}
       onPress={handlePress}
-      disabled={disabled || loading}
+      disabled={inactive}
       style={({ pressed }) => [
-        containerStyle,
-        pressed && !disabled && !loading && {
-          backgroundColor: (theme[variantStyle.pressedBg as keyof typeof theme] as string) || variantStyle.pressedBg,
-          opacity: opacity.pressed,
+        {
+          backgroundColor: theme[colors.bg],
+          minHeight: sizeStyle.minHeight,
+          paddingHorizontal: sizeStyle.px,
+          paddingVertical: spacing.sm,
+          borderRadius: radius.lg,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: spacing.sm,
+          opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1,
         },
+        style,
       ]}
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variantStyle.text} />
+        <ActivityIndicator size="small" color={textColor} />
       ) : (
         <>
-          {icon && <View style={{ width: sizeStyle.iconSize, height: sizeStyle.iconSize }}>{icon}</View>}
+          {typeof icon === "string" ? (
+            <Ionicons name={icon} size={sizeStyle.iconSize} color={textColor} />
+          ) : icon ? (
+            <View style={{ alignItems: "center", justifyContent: "center" }}>{icon}</View>
+          ) : null}
           {typeof children === "string" ? (
-            <Text
-              style={{
-                color: variantStyle.text,
-                fontWeight: "600",
-                fontSize: size === "sm" ? 13 : size === "md" ? 15 : size === "lg" ? 17 : 19,
-              }}
-            >
+            <Text style={{ color: textColor, fontWeight: "600", fontSize: sizeStyle.fontSize, textAlign: "center", flexShrink: 1 }}>
               {children}
             </Text>
           ) : (
-            children
+            (children as React.ReactNode)
           )}
         </>
       )}
