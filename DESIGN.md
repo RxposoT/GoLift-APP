@@ -108,30 +108,30 @@ spacing:
   massive: 64
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
+    backgroundColor: "{colors.primary}"
     textColor: "#FFFFFF"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.lg}"
     padding: "12px 20px"
     typography: headline
   button-primary-hover:
     backgroundColor: "{colors.primary}"
     textColor: "#FFFFFF"
   button-secondary:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.surface-muted}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.lg}"
     padding: "12px 20px"
     typography: headline
   button-ghost:
-    backgroundColor: transparent
-    textColor: "{colors.accent}"
-    rounded: "{rounded.xl}"
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
     padding: "12px 20px"
     typography: headline
   button-danger:
     backgroundColor: "{colors.danger}"
     textColor: "#FFFFFF"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.lg}"
     padding: "12px 20px"
     typography: headline
   input-default:
@@ -246,13 +246,14 @@ GoLift uses iOS-style layered elevation: depth is conveyed through tonal layerin
 ## 5. Components
 
 ### Buttons
-- **Shape:** Generously rounded (radius xl / 20px). Full-width by default on mobile sheets; inline padding on toolbar contexts.
-- **Primary (blue, white text, headline weight):** The default call-to-action. Blue background (#005CE6 / #0A84FF), white text, 12px vertical / 20px horizontal padding. Pressed state shifts via opacity (0.7). Light haptic feedback on press.
-- **Secondary (white/gray surface, ink text):** For non-primary actions on the same surface. Uses backgroundSecondary (#FFFFFF / #1C1C1E), inherits text color. Subtle border via borderLight. Pressed opacity 0.7.
-- **Ghost (transparent, blue text):** Text-only actions with no container. Blue text inheriting from accent. For tertiary actions, "skip" flows, and links.
+- **Shape:** Flat, rounded lg (14px), with no outline, raised edge or shadow. Full-width by default on mobile sheets; inline padding on toolbar contexts.
+- **Primary (blue, white text, 600 weight):** The default call-to-action. Solid #005CE6 with white text in both modes: the dark-mode accent #0A84FF does not reach 4.5:1 with white. `duo` is a legacy alias of primary.
+- **Secondary and Ghost (gray, ink text):** For non-primary actions on the same surface. Uses backgroundTertiary (#E5E5EA / #2C2C2E) and the theme text color. For text-only actions, use a pressable `Text` in accent blue.
 - **Danger (red, white text):** Destructive confirmation. Red background (#FF3B30), white text. Used only where system feedback demands it.
-- **Loading state:** Replaces children with ActivityIndicator in matching color. Disabled interaction during loading.
-- **Sizes:** sm (8px vertical / 16px horizontal), md (12px / 20px), lg (16px / 24px).
+- **Pressed state:** Opacity 0.7 with light haptic feedback.
+- **Loading state:** Replaces children with ActivityIndicator in the text color. Disabled interaction during loading.
+- **Icons:** Pass an Ionicons name to `icon`; it inherits the text color.
+- **Sizes (minimum height):** sm 44px, md 48px, lg 54px, xl 60px.
 
 ### Cards / Containers
 - **Corner Style:** Generously rounded (radius xl / 20px).
