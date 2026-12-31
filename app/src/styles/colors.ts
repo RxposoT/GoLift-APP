@@ -11,6 +11,14 @@ export const STREAK_ORANGE = "#FF9F0A";
 export const AMBER = "#f59e0b";
 export const MODAL_BACKDROP = "rgba(0,0,0,0.55)";
 
+/* ── Painel de descanso (igual nos temas claro e escuro) ── */
+export const REST_PANEL = {
+  background: "#0B1E33",
+  ring: "#007AFF",
+  text: "#FFFFFF",
+  textMuted: "#7AB8FF",
+} as const;
+
 /* ── IMC Health Bar (WHO scale) ── */
 export const IMC_COLORS = {
   underweight: "#6b7280",
