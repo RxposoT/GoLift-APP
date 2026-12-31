@@ -5,6 +5,13 @@ export interface Serie {
   concluida: boolean;
 }
 
+export interface ExercicioAtivo {
+  id: number;
+  nome: string;
+  series: Serie[];
+  previousSeries?: Serie[]; // Dados do treino anterior
+}
+
 /** Lê uma carga escrita com vírgula ou ponto. Uma casa decimal, como na base de dados. */
 export function parsePeso(valor: string | null | undefined): number {
   const peso = parseFloat(String(valor ?? "").replace(",", "."));

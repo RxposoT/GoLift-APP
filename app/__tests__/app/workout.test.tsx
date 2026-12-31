@@ -2,12 +2,16 @@ import React from "react";
 import { Alert, AppState } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import WorkoutActive from "../../src/app/workout/[id]";
+import { activeWorkout } from "../../src/services/activeWorkout";
 import { metricsApi, workoutApi } from "../../src/services/api";
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => ({ id: "5" }),
 }));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(),
@@ -19,7 +23,8 @@ jest.mock("posthog-react-native", () => {
   const posthog = { capture: jest.fn() };
   return { usePostHog: () => posthog };
 });
-jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+let mockUser: { id: string } | null = { id: "u1" };
+jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("../../src/styles/theme", () => {
   const { darkTheme, typography } = jest.requireActual("../../src/styles/themes");
   return { useTheme: () => darkTheme, useThemePreference: () => ({ isDark: true }), typography };
@@ -41,7 +46,9 @@ function carregarNoAlerta(botao: string) {
 describe("ecrã de treino", () => {
   let mudarEstadoDaApp: (estado: any) => void;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    mockUser = { id: "u1" };
+    await activeWorkout.apagar("u1");
     jest.useFakeTimers();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, ouvinte) => {
@@ -181,5 +188,73 @@ describe("ecrã de treino", () => {
     render(<WorkoutActive />);
     await peso();
     expect(placeholders()).toEqual(["0", "62,5", "65"]);
+  });
+
+  it("retoma o treino depois de a app fechar", async () => {
+    const { unmount } = render(<WorkoutActive />);
+    fireEvent.changeText(await peso(), "80");
+    concluirSerie();
+    await act(async () => {});
+    unmount();
+    jest.setSystemTime(Date.now() + 10 * 60_000);
+    api.getWorkoutExercises.mockResolvedValue({ exercicios: [] }); // sem rede
+
+    render(<WorkoutActive />);
+    expect((await peso()).props.value).toBe("80");
+    expect(screen.getByLabelText("Marcar como não concluída")).toBeTruthy();
+    expect(screen.getByText(/^10:0\d$/)).toBeTruthy();
+  });
+
+  it("mantém o treino guardado se a sessão da conta terminar a meio", async () => {
+    render(<WorkoutActive />);
+    fireEvent.changeText(await peso(), "80");
+    await act(async () => {});
+    mockUser = null;
+    screen.rerender(<WorkoutActive />);
+    await act(async () => {});
+    expect((await activeWorkout.ler("u1"))?.exercicios[0].series[0].peso).toBe("80");
+  });
+
+  it("apaga o treino em curso depois de o gravar", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    await concluirTreino();
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(await activeWorkout.ler("u1")).toBeNull();
+  });
+
+  it("mantém o treino em curso se a gravação falhar", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    api.saveSession.mockRejectedValue(new Error("sem rede"));
+    render(<WorkoutActive />);
+    await peso();
+    concluirSerie();
+    await concluirTreino();
+    expect(await activeWorkout.ler("u1")).not.toBeNull();
+  });
+
+  it("apaga o treino em curso ao cancelar", async () => {
+    render(<WorkoutActive />);
+    await peso();
+    fireEvent.press(screen.getByLabelText("Cancelar treino"));
+    await carregarNoAlerta("Cancelar");
+    expect(await activeWorkout.ler("u1")).toBeNull();
+  });
+
+  it("avisa antes de substituir outro treino em curso", async () => {
+    const outro = {
+      treinoId: 9,
+      nome: "Pernas",
+      exercicios: [{ id: 1, nome: "Agachamento", series: [] }],
+      cronometro: { inicio: 0, pausadoMs: 0, pausadoEm: null },
+    };
+    await activeWorkout.guardar("u1", outro);
+    render(<WorkoutActive />);
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    expect(await activeWorkout.ler("u1")).toEqual(outro);
+    await carregarNoAlerta("Começar novo");
+    await peso();
+    await waitFor(async () => expect((await activeWorkout.ler("u1"))?.treinoId).toBe(5));
   });
 });

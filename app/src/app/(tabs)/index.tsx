@@ -18,6 +18,7 @@ import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { formatTime, formatRelativeDate } from "../../utils/format";
 import { calcularProntidao } from "../../utils/prontidao";
 import { generateStreakWeek } from "../../utils/streak";
+import { ActiveWorkoutCard } from "../../components/workout/ActiveWorkoutCard";
 import StreakBar from "../../components/StreakBar";
 import { supabase } from "../../lib/supabase";
 import { useGorila } from "../../components/gorila/GorilaContext";
@@ -230,6 +231,8 @@ export default function Home() {
 
         {/* ── STREAK BAR ── */}
         <StreakBar streak={streak} xp={xp} nivel={nivel} xpProximoNivel={nivel * 100} />
+
+        {user?.id && <ActiveWorkoutCard userId={user.id} />}
 
         {/* ── ATIVIDADE DA SEMANA ── */}
         <View style={{ paddingHorizontal: spacing.xxl, marginTop: spacing.xl, marginBottom: spacing.huge }}>
