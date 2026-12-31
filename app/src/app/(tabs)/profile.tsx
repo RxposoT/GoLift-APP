@@ -492,7 +492,7 @@ export default function Profile() {
               </View>
               <Text variant="subhead" color="textSecondary" style={{ marginBottom: spacing.xxs }}>Peso</Text>
               <Text variant="title3" style={{ color: theme.text }}>
-                {profile?.peso ? `${profile.peso} kg` : "—"}
+                {profile?.peso ? `${formatarPeso(profile.peso)} kg` : "—"}
               </Text>
             </Card>
 

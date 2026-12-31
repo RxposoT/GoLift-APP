@@ -203,7 +203,7 @@ export default function UserProfile() {
                     </View>
                     <Text style={{ color: theme.textSecondary, flex: 1, fontSize: 14 }}>Peso</Text>
                     <Text style={{ color: theme.text, fontWeight: "600", fontSize: 14 }}>
-                      {profile.peso} kg
+                      {formatarPeso(profile.peso)} kg
                     </Text>
                   </View>
                 )}

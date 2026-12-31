@@ -14,6 +14,7 @@ import { IMC_COLORS, AMBER } from "../styles/colors";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../styles/theme";
 import { useAndroidInsets } from "../hooks/useAndroidInsets";
+import { parsePeso } from "../utils/series";
 import { Ionicons } from "@expo/vector-icons";
 
 type Step = "conta" | "perfil" | "objetivo";
@@ -60,7 +61,7 @@ export default function Register() {
       Alert.alert("Erro", "Insere uma idade válida (10-120)");
       return false;
     }
-    if (!peso || isNaN(Number(peso)) || Number(peso) < 20) {
+    if (parsePeso(peso) < 20) {
       Alert.alert("Erro", "Insere um peso válido");
       return false;
     }
@@ -80,7 +81,7 @@ export default function Register() {
     if (!objetivo) { Alert.alert("Erro", "Escolhe um objetivo"); return; }
     setLoading(true);
     try {
-      const pesoKg = weightUnit === "lbs" ? Number(peso) * 0.453592 : Number(peso);
+      const pesoKg = weightUnit === "lbs" ? parsePeso(peso) * 0.453592 : parsePeso(peso);
       await register({
         nome,
         email,
@@ -90,7 +91,7 @@ export default function Register() {
         altura: Number(altura),
         objetivo,
         pesoAlvo: needsTargetWeight
-          ? (weightUnit === "lbs" ? Number(pesoAlvo) * 0.453592 : Number(pesoAlvo))
+          ? (weightUnit === "lbs" ? parsePeso(pesoAlvo) * 0.453592 : parsePeso(pesoAlvo))
           : undefined,
       });
     } catch (error: any) {

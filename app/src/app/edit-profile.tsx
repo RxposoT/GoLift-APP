@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../styles/theme";
 import { useAndroidInsets } from "../hooks/useAndroidInsets";
+import { formatarPeso, parsePeso } from "../utils/series";
 import { userApi } from "../services/api";
 import { Text, Button, Card, Input } from "../components/ui";
 import * as Haptics from "expo-haptics";
@@ -42,14 +43,14 @@ export default function EditProfile() {
       if (profile) {
         setNome(profile.nome || "");
         setIdade(profile.idade?.toString() || "");
-        setPeso(profile.peso?.toString() || "");
+        setPeso(formatarPeso(profile.peso));
         setAltura(profile.altura?.toString() || "");
       }
     } catch (error) {
       console.error("Erro ao carregar perfil:", error);
       setNome(user.nome || "");
       setIdade(user.idade?.toString() || "");
-      setPeso(user.peso?.toString() || "");
+      setPeso(formatarPeso(user.peso));
       setAltura(user.altura?.toString() || "");
     } finally {
       setLoading(false);
@@ -67,7 +68,7 @@ export default function EditProfile() {
       await userApi.updateProfile(user!.id, {
         nome: nome.trim(),
         idade: idade ? parseInt(idade) : null,
-        peso: peso ? parseFloat(peso) : null,
+        peso: parsePeso(peso) || null,
         altura: altura ? parseFloat(altura) : null,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
