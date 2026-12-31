@@ -1,9 +1,10 @@
 import React from "react";
 import { Alert, AppState } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import WorkoutActive from "../../src/app/workout/[id]";
 import { activeWorkout } from "../../src/services/activeWorkout";
-import { metricsApi, workoutApi } from "../../src/services/api";
+import { metricsApi, workoutApi, xpApi } from "../../src/services/api";
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn() },
@@ -32,10 +33,11 @@ jest.mock("../../src/hooks/useAndroidInsets", () => ({ useAndroidInsets: () => (
 jest.mock("../../src/services/api", () => ({
   workoutApi: { getUserWorkouts: jest.fn(), getWorkoutExercises: jest.fn(), saveSession: jest.fn() },
   metricsApi: { getHistory: jest.fn(), getSessionDetails: jest.fn(), getRecords: jest.fn() },
+  xpApi: { creditar: jest.fn() },
   planoApi: { getPlan: jest.fn().mockResolvedValue(null) },
 }));
 
-const api = { ...workoutApi, ...metricsApi } as unknown as Record<string, jest.Mock>;
+const api = { ...workoutApi, ...metricsApi, ...xpApi } as unknown as Record<string, jest.Mock>;
 
 function carregarNoAlerta(botao: string) {
   const [, , botoes] = (Alert.alert as jest.Mock).mock.lastCall;
@@ -61,6 +63,7 @@ describe("ecrã de treino", () => {
     });
     api.getRecords.mockResolvedValue([]);
     api.saveSession.mockResolvedValue({ id_sessao: 2 });
+    api.creditar.mockResolvedValue({ xp: 50, nivel: 1 });
   });
 
   afterEach(() => {
@@ -199,5 +202,25 @@ describe("ecrã de treino", () => {
     await carregarNoAlerta("Começar novo");
     await peso();
     await waitFor(async () => expect((await activeWorkout.ler("u1"))?.treinoId).toBe(5));
+  });
+
+  it("compara com os recordes anteriores à sessão e credita o XP uma vez", async () => {
+    // Depois de gravar, os recordes já incluem a sessão atual.
+    api.getRecords.mockImplementation(async () => [
+      { exercise_id: 7, peso: api.saveSession.mock.calls.length ? 70 : 62.5 },
+    ]);
+    render(<WorkoutActive />);
+    fireEvent.changeText(await peso(), "70");
+    concluirSerie();
+    await concluirTreino();
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+
+    expect(api.creditar.mock.calls).toEqual([["u1", 25]]);
+    expect((router.replace as jest.Mock).mock.lastCall[0].params).toMatchObject({
+      xpEarned: "25",
+      xpLinhas: JSON.stringify([{ nome: "Supino", motivo: "Novo recorde", xp: 25 }]),
+      nivel: "1",
+      xpAtual: "50",
+    });
   });
 });

@@ -16,10 +16,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useTheme } from "../../styles/theme";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { planoApi, metricsApi } from "../../services/api";
-import { supabase } from "../../lib/supabase";
 import PainBodyMap from "../../components/PainBodyMap";
 import { Button, Text } from "../../components/ui";
+import { XpBreakdown } from "../../components/workout/XpBreakdown";
 import { spacing, radius } from "../../styles/tokens";
+import type { LinhaXp, NivelXp } from "../../utils/xp";
 
 // ─── Constantes de UI ────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ function VolumeBar({ label, value, max, color }: { label: string; value: number;
 
 // ─── Ecrã Simples (Free) ──────────────────────────────────────────────────────
 
-function FreeSummary({ nome, duracao, totalSeries, volume, exerciciosData, xpEarned }: any) {
+function FreeSummary({ nome, duracao, totalSeries, volume, xpEarned, xpLinhas, nivelAtual }: any) {
   const theme = useTheme() as any;
   const { safeTop, paddingBottom: safeBottom } = useAndroidInsets();
   const entryAnim = useRef(new Animated.Value(0)).current;
@@ -182,6 +183,8 @@ function FreeSummary({ nome, duracao, totalSeries, volume, exerciciosData, xpEar
               <Text variant="title2" style={{ color: theme.accentGreen || "#30D158" }}>+{xpEarned} XP</Text>
             </View>
           </View>
+
+          <XpBreakdown linhas={xpLinhas} nivel={nivelAtual} />
         </View>
       </ScrollView>
 
@@ -197,7 +200,7 @@ function FreeSummary({ nome, duracao, totalSeries, volume, exerciciosData, xpEar
 
 // ─── Ecrã Premium (Duolingo-style) ────────────────────────────────────────────
 
-function PremiumFlow({ sessionId, nome, duracao, totalSeries, volume, exerciciosData, userId, posthog, xpEarned }: any) {
+function PremiumFlow({ sessionId, nome, duracao, totalSeries, volume, exerciciosData, userId, posthog, xpEarned, nivelAtual }: any) {
   const theme = useTheme() as any;
   const { safeTop, paddingBottom: safeBottom } = useAndroidInsets();
 
@@ -214,37 +217,6 @@ function PremiumFlow({ sessionId, nome, duracao, totalSeries, volume, exercicios
 
   const slideAnim = useRef(new Animated.Value(0)).current;
   const gorillaBounce = useRef(new Animated.Value(0)).current;
-
-  // Salvar XP ao montar o ecra final
-  useEffect(() => {
-    if (userId && xpEarned > 0) {
-      supabase
-        .from("profiles")
-        .select("xp, nivel")
-        .eq("id", userId)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data) {
-            let currentXp = data.xp ?? 0;
-            let currentNivel = data.nivel ?? 1;
-            
-            currentXp += xpEarned;
-            while (currentXp >= currentNivel * 100) {
-              currentXp -= currentNivel * 100;
-              currentNivel += 1;
-            }
-            
-            supabase
-              .from("profiles")
-              .update({ xp: currentXp, nivel: currentNivel })
-              .eq("id", userId)
-              .then(() => {
-                console.log("XP atualizado:", currentXp, currentNivel);
-              });
-          }
-        });
-    }
-  }, [userId, xpEarned]);
 
   // Carregar volume anterior para comparação
   useEffect(() => {
@@ -537,7 +509,9 @@ function PremiumFlow({ sessionId, nome, duracao, totalSeries, volume, exercicios
                 +{xpEarned} XP Conquistados!
               </Text>
               <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
-                O teu nível e XP foram atualizados no teu perfil.
+                {nivelAtual
+                  ? "O teu nível e XP foram atualizados no teu perfil."
+                  : "Não foi possível guardar o XP deste treino."}
               </Text>
             </View>
           </View>
@@ -640,10 +614,17 @@ export default function WorkoutFeedback() {
   const exerciciosRaw = (params.exercicios as string) ?? "[]";
   const xpEarned = Number(params.xpEarned ?? 10);
 
+  const nivelAtual: NivelXp | null = params.nivel
+    ? { nivel: Number(params.nivel), xp: Number(params.xpAtual) }
+    : null;
+
   const [isPremium, setIsPremium] = useState<boolean | null>(null);
 
   let exerciciosData: any[] = [];
   try { exerciciosData = JSON.parse(exerciciosRaw); } catch { exerciciosData = []; }
+
+  let xpLinhas: LinhaXp[] = [];
+  try { xpLinhas = JSON.parse((params.xpLinhas as string) ?? "[]"); } catch { xpLinhas = []; }
 
   useEffect(() => {
     planoApi.getUserPlan(user!.id)
@@ -664,7 +645,7 @@ export default function WorkoutFeedback() {
       <FreeSummary
         nome={nome} duracao={duracao}
         totalSeries={totalSeries} volume={volume}
-        exerciciosData={exerciciosData} xpEarned={xpEarned}
+        xpEarned={xpEarned} xpLinhas={xpLinhas} nivelAtual={nivelAtual}
       />
     );
   }
@@ -675,6 +656,7 @@ export default function WorkoutFeedback() {
       duracao={duracao} totalSeries={totalSeries}
       volume={volume} exerciciosData={exerciciosData}
       userId={user!.id} posthog={posthog} xpEarned={xpEarned}
+      nivelAtual={nivelAtual}
     />
   );
 }
