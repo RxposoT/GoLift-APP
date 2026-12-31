@@ -269,14 +269,14 @@ export default function WorkoutActive() {
 
   // Guarda o treino a cada alteração, para o poder retomar se a app fechar
   useEffect(() => {
-    if (exercicios.length === 0 || terminadoRef.current) return;
-    activeWorkout.guardar(user!.id, {
+    if (!user?.id || exercicios.length === 0 || terminadoRef.current) return;
+    activeWorkout.guardar(user.id, {
       treinoId: Number(id),
       nome: workout?.nome || "Treino",
       exercicios,
       cronometro,
     });
-  }, [exercicios, cronometro, workout?.nome, id, user]);
+  }, [exercicios, cronometro, workout?.nome, id, user?.id]);
 
   async function terminarTreinoEmCurso() {
     terminadoRef.current = true;
