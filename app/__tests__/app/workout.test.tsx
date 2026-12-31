@@ -144,6 +144,7 @@ describe("ecrã de treino", () => {
     concluirSerie();
     passarEmSegundoPlano(2 * 60_000);
     expect(screen.queryByText("Descanso")).toBeNull();
+  });
 
   const placeholders = () =>
     [1, 2, 3].map((n) => screen.getByLabelText(`Peso para série ${n} de Supino`).props.placeholder);
