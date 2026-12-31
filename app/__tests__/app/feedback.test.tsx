@@ -10,21 +10,15 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
-jest.mock("expo-haptics", () => ({
-  notificationAsync: jest.fn(),
-  impactAsync: jest.fn(),
-  ImpactFeedbackStyle: {},
-  NotificationFeedbackType: {},
-}));
+const mockHaptics = { notificationAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} };
+jest.mock("expo-haptics", () => mockHaptics);
 jest.mock("posthog-react-native", () => ({ usePostHog: () => ({ capture: jest.fn() }) }));
 jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("../../src/styles/theme", () => {
   const { darkTheme, typography } = jest.requireActual("../../src/styles/themes");
   return { useTheme: () => darkTheme, useThemePreference: () => ({ isDark: true }), typography };
 });
-jest.mock("../../src/hooks/useAndroidInsets", () => ({
-  useAndroidInsets: () => ({ safeTop: 0, paddingBottom: 0 }),
-}));
+jest.mock("../../src/hooks/useAndroidInsets", () => ({ useAndroidInsets: () => ({ safeTop: 0, paddingBottom: 0 }) }));
 jest.mock("../../src/lib/supabase", () => ({ supabase: { from: (...a: any[]) => mockFrom(...a) } }));
 const mockPlano = jest.fn();
 jest.mock("../../src/services/api", () => ({
