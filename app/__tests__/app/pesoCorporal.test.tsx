@@ -56,7 +56,7 @@ describe("peso corporal com vírgula", () => {
     preencherAteAoObjetivo("72,5");
     fireEvent.press(screen.getByText("Perder Peso"));
     escrever("Peso alvo", "68,5");
-    await act(async () => fireEvent.press(screen.getByText("Criar Conta")));
+    await act(async () => fireEvent.press(screen.getByText("Criar conta")));
     expect(mockRegister).toHaveBeenCalledWith(expect.objectContaining({ peso: 72.5, pesoAlvo: 68.5 }));
   });
 
