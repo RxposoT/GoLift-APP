@@ -10,8 +10,9 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
-const mockHaptics = { notificationAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} };
-jest.mock("expo-haptics", () => mockHaptics);
+jest.mock("expo-haptics", () => ({
+  notificationAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {},
+}));
 jest.mock("posthog-react-native", () => ({ usePostHog: () => ({ capture: jest.fn() }) }));
 jest.mock("../../src/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("../../src/styles/theme", () => {
