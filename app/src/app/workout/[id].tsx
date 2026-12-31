@@ -21,15 +21,9 @@ import { useTheme } from "../../styles/theme";
 import { Text, Button } from "../../components/ui";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { workoutApi, metricsApi, planoApi } from "../../services/api";
+import { parsePeso, seriesAnteriores, type Serie } from "../../utils/series";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-interface Serie {
-  numero: number;
-  repeticoes: string;
-  peso: string;
-  concluida: boolean;
-}
 
 interface ExercicioAtivo {
   id: number;
@@ -134,7 +128,7 @@ const SerieRow = memo(function SerieRow({
           placeholderTextColor={hasPrevious ? theme.accent + "80" : theme.textTertiary}
           keyboardType="decimal-pad"
           value={serie.peso}
-          onChangeText={(val) => onChangeValor("peso", val)}
+          onChangeText={(val) => onChangeValor("peso", val.replace(".", ","))}
           onFocus={() => setFocusedPeso(true)}
           onBlur={() => setFocusedPeso(false)}
           accessibilityLabel={`Peso para série ${index + 1} de ${exercicioNome}`}
@@ -414,24 +408,10 @@ export default function WorkoutActive() {
       }
 
       const exerciciosAtivos: ExercicioAtivo[] = exerciciosDoTreino.map((ex: any) => {
-        let previousSeries: Serie[] | undefined = undefined;
-
-        if (previousWorkoutData?.exercicios) {
-          const previousEx = previousWorkoutData.exercicios.find((pex: any) => pex.id === ex.id);
-          if (previousEx?.series) {
-            previousSeries = previousEx.series.map((s: any) => ({
-              numero: s.numero_serie,
-              repeticoes: String(s.repeticoes ?? ""),
-              peso: String(s.peso ?? ""),
-              concluida: false,
-            }));
-          }
-        }
-
         return {
           id: ex.id,
           nome: ex.nome,
-          previousSeries,
+          previousSeries: seriesAnteriores(previousWorkoutData, ex.id),
           series: [
             { numero: 1, repeticoes: "", peso: "", concluida: false },
             { numero: 2, repeticoes: "", peso: "", concluida: false },
@@ -496,26 +476,22 @@ export default function WorkoutActive() {
     return `${minutos.toString().padStart(2, "0")}:${segs.toString().padStart(2, "0")}`;
   }
 
+  // Séries não concluídas não ficam gravadas, por isso a posição pode não bater certo com o número
+  function getSerieAnterior(exercicioId: number, serieIndex: number): Serie | undefined {
+    const exercicio = exercicios.find((ex) => ex.id === exercicioId);
+    return exercicio?.previousSeries?.find((s) => s.numero === serieIndex + 1);
+  }
+
   function getPlaceholder(exercicioId: number, serieIndex: number, campo: "peso" | "repeticoes"): string {
-    const exercicio = exercicios.find((ex: any) => ex.id === exercicioId);
-    if (!exercicio?.previousSeries || !exercicio.previousSeries[serieIndex]) {
-      return "-";
-    }
-    return campo === "peso" ? exercicio.previousSeries[serieIndex].peso : exercicio.previousSeries[serieIndex].repeticoes;
+    return getSerieAnterior(exercicioId, serieIndex)?.[campo] ?? "-";
   }
 
   function autoFillFromPrevious(exercicioId: number, serieIndex: number) {
-    const exercicio = exercicios.find((ex: any) => ex.id === exercicioId);
-    if (!exercicio?.previousSeries || !exercicio.previousSeries[serieIndex]) {
-      return;
-    }
-    const previousSerie = exercicio.previousSeries[serieIndex];
-    if (!exercicio.series[serieIndex].peso) {
-      atualizarSerie(exercicioId, serieIndex, "peso", previousSerie.peso);
-    }
-    if (!exercicio.series[serieIndex].repeticoes) {
-      atualizarSerie(exercicioId, serieIndex, "repeticoes", previousSerie.repeticoes);
-    }
+    const serie = exercicios.find((ex) => ex.id === exercicioId)?.series[serieIndex];
+    const anterior = getSerieAnterior(exercicioId, serieIndex);
+    if (!serie || !anterior) return;
+    if (!serie.peso) atualizarSerie(exercicioId, serieIndex, "peso", anterior.peso);
+    if (!serie.repeticoes) atualizarSerie(exercicioId, serieIndex, "repeticoes", anterior.repeticoes);
   }
 
   const atualizarSerie = useCallback(
@@ -543,11 +519,11 @@ export default function WorkoutActive() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       startRestTimer();
 
-      // Cascade auto-fill: preencher série seguinte com os valores atuais
+      // Sem dados da última vez, preencher a série seguinte com os valores atuais
       if (exercicio && serieAtual) {
         const nextIndex = serieIndex + 1;
         const nextSerie = exercicio.series[nextIndex];
-        if (nextSerie && !nextSerie.peso && !nextSerie.repeticoes) {
+        if (nextSerie && !nextSerie.peso && !nextSerie.repeticoes && !getSerieAnterior(exercicioId, nextIndex)) {
           // Usar os valores preenchidos ou os do treino anterior
           const pesoParaCopiar = serieAtual.peso || getPlaceholder(exercicioId, serieIndex, "peso");
           const repsParaCopiar = serieAtual.repeticoes || getPlaceholder(exercicioId, serieIndex, "repeticoes");
@@ -624,7 +600,7 @@ export default function WorkoutActive() {
                   id_exercicio: exercicio.id,
                   numero_serie: serie.numero,
                   repeticoes: parseInt(serie.repeticoes) || 0,
-                  peso: parseFloat(serie.peso) || 0,
+                  peso: parsePeso(serie.peso),
                 });
               }
             }
@@ -641,7 +617,7 @@ export default function WorkoutActive() {
               const completedSets = exercicio.series.filter((s: any) => s.concluida);
               if (completedSets.length === 0) continue;
               
-              const currentMaxWeight = Math.max(...completedSets.map((s: any) => parseFloat(s.peso) || 0));
+              const currentMaxWeight = Math.max(...completedSets.map((s: any) => parsePeso(s.peso)));
               const exerciseRecord = records.find((r: any) => r.nome_exercicio === exercicio.nome);
               
               if (!exerciseRecord) {
@@ -651,7 +627,7 @@ export default function WorkoutActive() {
                   xpEarned += 25; // Recorde
                 } else {
                   const prevMax = exercicio.previousSeries
-                    ? Math.max(...exercicio.previousSeries.map((s: any) => parseFloat(s.peso) || 0))
+                    ? Math.max(...exercicio.previousSeries.map((s: any) => parsePeso(s.peso)))
                     : 0;
                   if (prevMax > 0 && currentMaxWeight > prevMax) {
                     xpEarned += 15; // Aumentou carga
@@ -670,7 +646,7 @@ export default function WorkoutActive() {
                 nome: ex.nome,
                 series: ex.series
                   .filter((s) => s.concluida)
-                  .map((s) => ({ reps: parseInt(s.repeticoes) || 0, peso: parseFloat(s.peso) || 0 })),
+                  .map((s) => ({ reps: parseInt(s.repeticoes) || 0, peso: parsePeso(s.peso) })),
               }))
               .filter((ex) => ex.series.length > 0);
 

@@ -5,6 +5,7 @@ import Svg, { Path, Circle, Line, Text as SvgText } from "react-native-svg";
 import { metricsApi } from "../../services/api";
 import { Text, Card, Button } from "../ui";
 import { spacing, radius } from "../../styles/tokens";
+import { formatarPeso } from "../../utils/series";
 
 interface RecordesTabProps {
   theme: any;
@@ -188,7 +189,7 @@ export default function RecordesTab({ theme, records, formatDate, userId }: Reco
                   {/* Record display */}
                   <View style={{ alignItems: "flex-end" }}>
                     <Text style={{ color: theme.accent, fontSize: 18, fontWeight: "800", letterSpacing: -0.5 }}>
-                      {ex.peso} kg
+                      {formatarPeso(ex.peso)} kg
                     </Text>
                     <Text style={{ color: theme.textTertiary, fontSize: 10, marginTop: 2, fontWeight: "600" }}>
                       RECORD
@@ -381,7 +382,7 @@ export default function RecordesTab({ theme, records, formatDate, userId }: Reco
                         >
                           <View>
                             <Text style={{ color: theme.text, fontWeight: "600", fontSize: 15 }}>
-                              {h.peso} kg
+                              {formatarPeso(h.peso)} kg
                             </Text>
                             <Text style={{ color: theme.textTertiary, fontSize: 11, marginTop: 2 }}>
                               {h.repeticoes} repetições

@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../contexts/AuthContext";
 import { metricsApi } from "../../services/api";
 import { useTheme } from "../../styles/theme";
+import { formatarPeso } from "../../utils/series";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 
 interface HistoryEntry {
@@ -212,7 +213,7 @@ export default function ExerciseProgress() {
             }}
           >
             <Text style={{ color: progress > 0 ? "#30D158" : "#FF453A", fontWeight: "700", fontSize: 13 }}>
-              {progress > 0 ? "+" : ""}{progress.toFixed(1)} kg
+              {progress > 0 ? "+" : ""}{formatarPeso(progress.toFixed(1))} kg
             </Text>
           </View>
         )}
@@ -258,9 +259,9 @@ export default function ExerciseProgress() {
           {/* Stats row */}
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 24 }}>
             {[
-              { label: "Máximo", value: `${maxPeso} kg`, icon: "trophy" as const, color: "#FFD60A" },
+              { label: "Máximo", value: `${formatarPeso(maxPeso)} kg`, icon: "trophy" as const, color: "#FFD60A" },
               { label: "Sessões", value: String(history.length), icon: "calendar" as const, color: theme.accent },
-              { label: "Último", value: lastEntry ? `${lastEntry.peso} kg` : "—", icon: "time-outline" as const, color: "#30D158" },
+              { label: "Último", value: lastEntry ? `${formatarPeso(lastEntry.peso)} kg` : "—", icon: "time-outline" as const, color: "#30D158" },
             ].map((stat) => (
               <View
                 key={stat.label}
@@ -326,7 +327,7 @@ export default function ExerciseProgress() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: theme.text, fontWeight: "700", fontSize: 15 }}>
-                    {entry.peso} kg
+                    {formatarPeso(entry.peso)} kg
                   </Text>
                   <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
                     {entry.repeticoes} rep · {formatDate(entry.data_serie)}

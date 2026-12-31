@@ -10,6 +10,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { userApi, metricsApi, planoApi } from "../../services/api";
 import { useTheme } from "../../styles/theme";
+import { formatarPeso } from "../../utils/series";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { getIMCCategory } from "../../utils/imc";
 
@@ -338,7 +339,7 @@ export default function UserProfile() {
                       {record.nome_exercicio || record.exercicio || record.exercise}
                     </Text>
                     <Text style={{ color: theme.accent, fontWeight: "700", fontSize: 14 }}>
-                      {record.peso || record.weight} kg
+                      {formatarPeso(record.peso || record.weight)} kg
                     </Text>
                   </View>
                 ))}
