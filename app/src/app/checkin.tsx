@@ -10,6 +10,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../styles/theme";
 import { useAndroidInsets } from "../hooks/useAndroidInsets";
 import { supabase } from "../lib/supabase";
+import { calcularProntidao } from "../utils/prontidao";
 import PainBodyMap from "../components/PainBodyMap";
 
 const SLEEP_OPTIONS = [
@@ -52,12 +53,12 @@ export default function DailyCheckin() {
     if (!user) return;
     setLoading(true);
     const hoje = new Date().toISOString().split("T")[0];
-    const score = Math.round(
-      ((sonoQualidade || 3) * 2 +
-        (energia || 3) * 2 +
-        Math.min((sonoHoras || 7) / 8 * 2, 2) +
-        (6 - (stress || 3)) * 2) / 1
-    );
+    const prontidao = calcularProntidao({
+      sonoHoras: sonoHoras || 7,
+      sonoQualidade: sonoQualidade || 3,
+      energia: energia || 3,
+      stress: stress || 3,
+    });
 
     try {
       await supabase.from("daily_readiness").upsert({
@@ -68,7 +69,7 @@ export default function DailyCheckin() {
         energia,
         stress,
         musculo_dolorido: musculoDolorido,
-        prontidao_score: Math.max(1, Math.min(score, 10)),
+        prontidao_score: prontidao,
       }, { onConflict: "user_id,data" });
 
       posthog.capture("daily_checkin_completed", {
@@ -77,7 +78,7 @@ export default function DailyCheckin() {
         energy_level: energia,
         stress_level: stress,
         soreness_zone_count: musculoDolorido.length,
-        readiness_score: Math.max(1, Math.min(score, 10)),
+        readiness_score: prontidao,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/");
