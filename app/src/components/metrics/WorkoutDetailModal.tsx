@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, ScrollView, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { formatarPeso } from "../../utils/series";
 
 interface WorkoutDetailModalProps {
   theme: any;
@@ -105,7 +106,7 @@ export default function WorkoutDetailModal({
                             {!!serie.peso && (
                               <View>
                                 <Text style={{ fontSize: 10, color: theme.textSecondary, fontWeight: "700", letterSpacing: 0.5 }}>PESO</Text>
-                                <Text style={{ fontSize: 14, fontWeight: "700", color: theme.accentGreen }}>{serie.peso}kg</Text>
+                                <Text style={{ fontSize: 14, fontWeight: "700", color: theme.accentGreen }}>{formatarPeso(serie.peso)}kg</Text>
                               </View>
                             )}
                           </View>

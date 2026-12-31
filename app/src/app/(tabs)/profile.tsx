@@ -22,6 +22,7 @@ import {
   cancelAllScheduled,
 } from "../../services/notifications";
 import { useTheme } from "../../styles/theme";
+import { formatarPeso } from "../../utils/series";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { getIMCCategory } from "../../utils/imc";
 import { formatTime, formatRelativeDate } from "../../utils/format";
@@ -618,7 +619,7 @@ export default function Profile() {
 
                       <View style={{ alignItems: "flex-end" }}>
                         <Text style={{ color: theme.accent, fontSize: 18, fontWeight: "800", letterSpacing: -0.5 }}>
-                          {record.peso} kg
+                          {formatarPeso(record.peso)} kg
                         </Text>
                         <Text style={{ color: theme.textTertiary, fontSize: 10, marginTop: 2, fontWeight: "600" }}>
                           RECORD
@@ -811,7 +812,7 @@ export default function Profile() {
                       </View>
                       <View style={{ alignItems: "flex-end", marginRight: spacing.sm }}>
                         <Text variant="headline" style={{ color: i < 3 ? color : theme.text, fontWeight: "800" }}>
-                          {record.peso}
+                          {formatarPeso(record.peso)}
                         </Text>
                         <Text variant="footnote" color="textSecondary">kg</Text>
                       </View>
