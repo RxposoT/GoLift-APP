@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useCallback, memo } from "react";
 import {
   View,
-  ScrollView,
-  TouchableOpacity,
   TextInput,
   Alert,
   ActivityIndicator,
@@ -11,7 +9,6 @@ import {
   Animated,
   Easing,
 } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -19,11 +16,17 @@ import { usePostHog } from "posthog-react-native";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTheme } from "../../styles/theme";
 import { Text, Button } from "../../components/ui";
+import { RestPanel } from "../../components/workout/RestPanel";
 import { useAndroidInsets } from "../../hooks/useAndroidInsets";
 import { workoutApi, metricsApi, planoApi } from "../../services/api";
+import {
+  iniciarCronometro,
+  pausar,
+  retomar,
+  segundosDecorridos,
+  segundosRestantes,
+} from "../../utils/cronometro";
 import { parsePeso, seriesAnteriores, type Serie } from "../../utils/series";
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface ExercicioAtivo {
   id: number;
@@ -181,66 +184,6 @@ const SerieRow = memo(function SerieRow({
   );
 });
 
-// ─────────────────────────────────────────────────────────────
-// Anel de descanso — arco SVG real (substitui a simulação por
-// opacidade), animado suavemente a cada tick.
-// ─────────────────────────────────────────────────────────────
-function RestRing({ restTimer, restDefault }: { restTimer: number; restDefault: number }) {
-  const size = 64;
-  const strokeWidth = 5;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const progressAnim = useRef(new Animated.Value(restTimer / restDefault)).current;
-
-  useEffect(() => {
-    Animated.timing(progressAnim, {
-      toValue: restTimer / restDefault,
-      duration: 950,
-      easing: Easing.linear,
-      useNativeDriver: false, // strokeDashoffset não suporta native driver
-    }).start();
-  }, [restTimer, restDefault]);
-
-  const strokeDashoffset = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [circumference, 0],
-  });
-
-  return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke="#007AFF33"
-          strokeWidth={strokeWidth}
-          fill="none"
-        />
-        <AnimatedCircle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          stroke="#007AFF"
-          strokeWidth={strokeWidth}
-          fill="none"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-        />
-      </Svg>
-      <View style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: "#fff", fontSize: 26, fontWeight: "bold", letterSpacing: -0.5 }}>
-          {restTimer}
-        </Text>
-        <Text style={{ color: "#7AB8FF", fontSize: 12, fontWeight: "700", marginTop: -2 }}>
-          seg
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 export default function WorkoutActive() {
   const theme = useTheme();
   const { safeTop } = useAndroidInsets();
@@ -251,29 +194,20 @@ export default function WorkoutActive() {
   const [loading, setLoading] = useState(true);
   const [workout, setWorkout] = useState<any>(null);
   const [exercicios, setExercicios] = useState<ExercicioAtivo[]>([]);
-  const [tempoDecorrido, setTempoDecorrido] = useState(0);
-  const [timerPaused, setTimerPaused] = useState(false);
-  const [restTimer, setRestTimer] = useState<number | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
+  const [cronometro, setCronometro] = useState(() => iniciarCronometro(agora));
+  const [descansoAte, setDescansoAte] = useState<number | null>(null);
   const [restDefault, setRestDefault] = useState(90);
 
-  const tickRef = useRef<number | null>(null);
-  const restTimerRef = useRef<number | null>(null);
-  const timerPausedRef = useRef(false);
-  const startTimeRef = useRef(Date.now());
-  const pausedDurationRef = useRef(0);
-  const pausedAtRef = useRef<number | null>(null);
+  const timerPaused = cronometro.pausadoEm !== null;
+  const tempoDecorrido = segundosDecorridos(cronometro, agora);
+  const restTimer = descansoAte === null ? null : segundosRestantes(descansoAte, agora);
 
   // Animações
   const contentFade = useRef(new Animated.Value(0)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
-  const restBannerAnim = useRef(new Animated.Value(0)).current;
-
-  // Sync timerPaused state → ref so the interval closure always reads current value
-  useEffect(() => {
-    timerPausedRef.current = timerPaused;
-  }, [timerPaused]);
 
   useEffect(() => {
     loadWorkout();
@@ -283,12 +217,14 @@ export default function WorkoutActive() {
         if (d?.descanso_segundos) setRestDefault(d.descanso_segundos);
       })
       .catch(() => {});
-    startTimeRef.current = Date.now();
-    startTick();
-    const sub = AppState.addEventListener("change", handleAppStateChange);
+    // O tempo vem do relógio: ao voltar à app basta voltar a ler a hora.
+    const atualizarHora = () => setAgora(Date.now());
+    const tick = setInterval(atualizarHora, 1000);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") atualizarHora();
+    });
     return () => {
-      if (tickRef.current) clearInterval(tickRef.current);
-      if (restTimerRef.current) clearInterval(restTimerRef.current);
+      clearInterval(tick);
       sub.remove();
     };
   }, []);
@@ -322,68 +258,17 @@ export default function WorkoutActive() {
     return () => pulseLoopRef.current?.stop();
   }, [timerPaused]);
 
-  // Entrada/saída animada do banner de descanso
   useEffect(() => {
-    Animated.spring(restBannerAnim, {
-      toValue: restTimer !== null ? 1 : 0,
-      friction: 8,
-      tension: 60,
-      useNativeDriver: true,
-    }).start();
-  }, [restTimer !== null]);
-
-  function getElapsed(): number {
-    const now = Date.now();
-    if (pausedAtRef.current !== null) {
-      // Congelar no momento em que pausou
-      return Math.floor((pausedAtRef.current - startTimeRef.current - pausedDurationRef.current) / 1000);
+    if (restTimer === 0) {
+      setDescansoAte(null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
-    return Math.floor((now - startTimeRef.current - pausedDurationRef.current) / 1000);
-  }
-
-  function startTick() {
-    if (tickRef.current) clearInterval(tickRef.current);
-    tickRef.current = setInterval(() => {
-      if (!timerPausedRef.current) {
-        setTempoDecorrido(getElapsed());
-      }
-    }, 1000) as unknown as number;
-  }
-
-  function handlePause() {
-    pausedAtRef.current = Date.now();
-    setTimerPaused(true);
-  }
-
-  function handleResume() {
-    if (pausedAtRef.current !== null) {
-      pausedDurationRef.current += Date.now() - pausedAtRef.current;
-      pausedAtRef.current = null;
-    }
-    setTimerPaused(false);
-    setTempoDecorrido(getElapsed());
-  }
+  }, [restTimer]);
 
   function togglePause() {
-    if (timerPausedRef.current) {
-      handleResume();
-    } else {
-      handlePause();
-    }
-  }
-
-  function handleAppStateChange(state: string) {
-    if (state === "active") {
-      if (pausedAtRef.current !== null) {
-        pausedDurationRef.current += Date.now() - pausedAtRef.current;
-        pausedAtRef.current = null;
-      }
-      setTempoDecorrido(getElapsed());
-    } else if (state === "background" || state === "inactive") {
-      if (!timerPausedRef.current && pausedAtRef.current === null) {
-        pausedAtRef.current = Date.now();
-      }
-    }
+    const hora = Date.now();
+    setAgora(hora);
+    setCronometro((c) => (c.pausadoEm === null ? pausar(c, hora) : retomar(c, hora)));
   }
 
   async function loadWorkout() {
@@ -435,35 +320,17 @@ export default function WorkoutActive() {
   }
 
   function startRestTimer() {
-    if (restTimerRef.current) clearInterval(restTimerRef.current);
-    setRestTimer(restDefault);
-    restTimerRef.current = setInterval(() => {
-      setRestTimer((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(restTimerRef.current!);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          return null;
-        }
-        return prev - 1;
-      });
-    }, 1000) as unknown as number;
+    const hora = Date.now();
+    setAgora(hora);
+    setDescansoAte(hora + restDefault * 1000);
   }
 
   function skipRestTimer() {
-    if (restTimerRef.current) clearInterval(restTimerRef.current);
-    setRestTimer(null);
+    setDescansoAte(null);
   }
 
   function ajustarRestTimer(delta: number) {
-    setRestTimer((prev) => {
-      if (prev === null) return prev;
-      const next = Math.max(0, prev + delta);
-      if (next === 0) {
-        if (restTimerRef.current) clearInterval(restTimerRef.current);
-        return null;
-      }
-      return next;
-    });
+    setDescansoAte((fim) => (fim === null ? null : fim + delta * 1000));
   }
 
   function formatarTempo(segundos: number) {
@@ -574,7 +441,6 @@ export default function WorkoutActive() {
         text: "Cancelar",
         style: "destructive",
         onPress: () => {
-          if (tickRef.current) clearInterval(tickRef.current);
           router.back();
         },
       },
@@ -659,9 +525,6 @@ export default function WorkoutActive() {
               exercicios_count: exerciciosPayload.length,
               xp_ganho: xpEarned,
             });
-
-            if (tickRef.current) clearInterval(tickRef.current);
-            if (restTimerRef.current) clearInterval(restTimerRef.current);
 
             router.replace({
               pathname: "/workout/feedback",
@@ -782,7 +645,7 @@ export default function WorkoutActive() {
 
       <Animated.ScrollView
         style={{ flex: 1, opacity: contentFade }}
-        contentContainerStyle={{ paddingBottom: 140, paddingTop: 16 }}
+        contentContainerStyle={{ paddingBottom: restTimer === null ? 140 : 310, paddingTop: 16 }}
       >
         {exercicios.map((exercicio: ExercicioAtivo) => {
           const concluidas = exercicio.series.filter((s: any) => s.concluida).length;
@@ -895,8 +758,17 @@ export default function WorkoutActive() {
           paddingHorizontal: 20,
           paddingTop: 12,
           paddingBottom: 24,
+          backgroundColor: theme.background,
         }}
       >
+        {restTimer !== null && (
+          <RestPanel
+            segundos={restTimer}
+            total={restDefault}
+            onAjustar={ajustarRestTimer}
+            onSaltar={skipRestTimer}
+          />
+        )}
         <Button
           variant="duo"
           size="lg"
