@@ -1,5 +1,7 @@
 # GoLift — Project Context
 
+As regras de trabalho, incluindo a regra geral de aprovação prévia, estão em @AGENTS.md. Ler antes de qualquer alteração.
+
 ## Design System
 
 Before any design/UI work, read:

@@ -1,3 +1,12 @@
+## Resumo para o utilizador
+
+- **O que muda para ti:**
+- **Igual ao exemplo aprovado?**
+- **Revisão:**
+- **Testes:**
+- **Como experimentar:**
+- **Risco e como voltar atrás:**
+
 ## Tarefa e resultado
 
 GL-ID, ligação à spec aprovada e resultado observável desta entrega.
