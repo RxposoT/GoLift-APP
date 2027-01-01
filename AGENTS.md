@@ -22,7 +22,7 @@ Before any design/UI work, read:
 - **Colors**: All colors defined in `app/src/styles/themes.ts`. Dark/light mode through `useTheme()` and `useThemePreference()`. Use tokens, never raw hex values (badges and IMC health bars are documented exceptions).
 - **Design register**: product (app UI with auth, forms, dashboards, navigation shell).
 - **Brand**: Sleek · Modern · Premium. Apple Fitness+ inspired. Blue accent on dark mode canvas.
-- **Testing**: Jest tests in `app/__tests__/`. Run with `cd app && npx jest`.
+- **Testing**: Jest tests in `app/__tests__/`. Run with `cd app && npx jest`. Antes de terminar, correr `node scripts/verify.mjs`, que escolhe as verificações conforme o que mudou.
 
 ## Architecture
 
