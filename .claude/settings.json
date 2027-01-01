@@ -20,5 +20,22 @@
       "Bash(eas submit*)",
       "Bash(npx eas submit*)"
     ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/scripts/stop-hook.mjs"
+            ],
+            "timeout": 600,
+            "statusMessage": "A verificar o código"
+          }
+        ]
+      }
+    ]
   }
 }
