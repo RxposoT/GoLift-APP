@@ -15,3 +15,6 @@ web-build/
 .env.local
 .env.*.local
 /.worktrees/
+
+# Definições pessoais do Claude Code
+.claude/settings.local.json
