@@ -1,0 +1,109 @@
+name: App de teste para iPhone
+
+# Corre quando a etiqueta "testar-iphone" é posta num PR.
+# Cria um .ipa sem assinatura, para instalar com o Sideloadly.
+# Não publica nada na App Store nem no TestFlight.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-teste-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: Criar app de teste
+    # Só PRs deste repositório. PRs de forks nunca recebem as chaves.
+    if: >-
+      github.event.label.name == 'testar-iphone' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: 'true'
+      # O React Native 0.81 pode falhar a compilar a partir do Xcode 26.4.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_ENVIRONMENT: staging
+      EXPO_PUBLIC_IS_PRODUCTION: 'false'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.TESTE_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+      # Opcional. Sem isto, o plano de IA e a administração não funcionam.
+      EXPO_PUBLIC_BACKEND_URL: ${{ vars.TESTE_BACKEND_URL || 'https://backend-por-configurar.invalid' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Confirmar a configuração
+        run: |
+          node <<'NODE'
+          const url = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+          const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+          if (!url.startsWith('https://')) throw new Error('Falta a variável TESTE_SUPABASE_URL');
+          if (!key) throw new Error('Falta o secret TESTE_SUPABASE_ANON_KEY');
+          let role = '';
+          try {
+            role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role;
+          } catch {}
+          if (key.startsWith('sb_secret_') || role === 'service_role') {
+            throw new Error('Esta chave é secreta. Usar a chave pública (anon ou publishable).');
+          }
+          NODE
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Dar à app de teste um identificador próprio
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          app.expo.name = 'GoLift Teste';
+          app.expo.ios.bundleIdentifier = 'com.golift.teste';
+          app.expo.ios.buildNumber = process.env.GITHUB_RUN_NUMBER;
+          fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          NODE
+
+      - name: Gerar o projeto iOS
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Compilar sem assinatura
+        run: |
+          xcodebuild build \
+            -workspace ios/GoLiftTeste.xcworkspace \
+            -scheme GoLiftTeste \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Criar o ficheiro .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/GoLiftTeste.app Payload/
+          test -f Payload/GoLiftTeste.app/main.jsbundle
+          zip -qry GoLift-teste.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoLift-teste-PR${{ github.event.pull_request.number }}
+          path: app/GoLift-teste.ipa
+          if-no-files-found: error
+          retention-days: 7
