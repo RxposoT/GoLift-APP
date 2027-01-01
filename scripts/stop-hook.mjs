@@ -3,10 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CannotVerify, readChanges, report, selectAreas, verify } from './verify.mjs';
+import { CannotVerify, readChanges, selectAreas, verify } from './verify.mjs';
 
 const MAX_ATTEMPTS = 3;
 const MAX_OUTPUT = 6000;
+const FAILURE = /^\s*(not ok|✖|✕|●|FAIL\b)|\berror\b/i;
+
+// A saída pode ser longa: começa na primeira falha, para o agente ver a causa e não só o fim.
+function excerpt({ label, output }, limit) {
+  const lines = output.trim().split('\n');
+  const first = lines.findIndex(line => FAILURE.test(line));
+  return `--- ${label} ---\n${lines.slice(Math.max(first, 0)).join('\n').slice(0, limit)}`;
+}
 
 function readState(file) {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return {}; }
@@ -29,17 +37,17 @@ export async function decide({ input, root, stateFile, run = verify }) {
   const outcome = await run(root);
   if (outcome.ok) { save({ settled: fingerprint }); return null; }
   const failures = previous + 1;
+  const failed = outcome.results.filter(result => !result.ok);
   if (failures >= MAX_ATTEMPTS) {
     save({ settled: fingerprint });
-    const failed = outcome.results.filter(result => !result.ok).map(result => result.label).join(', ');
-    return { systemMessage: `A verificação falhou ${MAX_ATTEMPTS} vezes (${failed}). O agente parou. O PR deve ficar em rascunho.` };
+    return { systemMessage: `A verificação falhou ${MAX_ATTEMPTS} vezes (${failed.map(result => result.label).join(', ')}). O agente parou. O PR deve ficar em rascunho.` };
   }
   save({ session: input.session_id, failures });
   const last = failures === MAX_ATTEMPTS - 1
     ? ' Esta é a última tentativa: se não conseguires corrigir, deixa o PR em rascunho e explica ao utilizador o que falha.' : '';
   return {
     decision: 'block',
-    reason: `Verificação falhou (${failures} de ${MAX_ATTEMPTS}). Corrige a causa, sem desativar testes.${last}\n${report(outcome).slice(-MAX_OUTPUT)}`,
+    reason: `Verificação falhou (${failures} de ${MAX_ATTEMPTS}). Corrige a causa, sem desativar testes.${last}\n${failed.map(result => excerpt(result, MAX_OUTPUT / failed.length)).join('\n')}`,
   };
 }
 

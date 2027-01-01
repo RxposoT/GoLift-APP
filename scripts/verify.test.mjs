@@ -24,7 +24,7 @@ function repository(t) {
   return { root, git, write, stateFile: path.join(root, '.git', 'golift-verify.json') };
 }
 
-const failed = { ok: false, results: [{ label: 'Testes da app', ok: false, output: 'erro X', seconds: 1 }] };
+const failed = { ok: false, results: [{ label: 'Testes da app', ok: false, output: `${'ok\n'.repeat(9000)}not ok 1 - erro X\n${'fim\n'.repeat(9000)}`, seconds: 1 }] };
 const passed = { ok: true, results: [{ label: 'Testes da app', ok: true, output: '', seconds: 1 }] };
 
 test('escolhe as áreas como a CI e ignora documentos', () => {
