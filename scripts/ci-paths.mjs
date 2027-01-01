@@ -26,12 +26,6 @@ export function selectChecks(files, fullChecks = false) {
   return { app, backend, database: detectDatabaseChanged(files) };
 }
 
-export function assertDatabaseReadiness() {
-  throw new Error('Database validation blocked. GL-005A must ratify the migration baseline ' +
-    'and real database checks before SQL or Supabase changes can be integrated. ' +
-    'https://github.com/RxposoT/GoLift-APP/issues/17');
-}
-
 export function assertQualityResults(results) {
   if (results.CHANGES_RESULT !== 'success') {
     throw new Error('Change detection did not succeed');

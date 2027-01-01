@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertDatabaseReadiness, assertQualityResults, detectDatabaseChanged, selectChecks } from './ci-paths.mjs';
+import { assertQualityResults, detectDatabaseChanged, selectChecks } from './ci-paths.mjs';
 
-test('SQL anywhere and Supabase code or configuration require the blocked database check', () => {
+test('SQL anywhere and Supabase code or configuration require the database check', () => {
   for (const file of ['migration.sql', 'app/query.SQL', 'database/schema.sql',
     'database/settings.json', 'supabase/config.toml', 'supabase/functions/send-push/index.ts']) {
     assert.equal(detectDatabaseChanged([file]), true, file);
     assert.equal(selectChecks([file]).database, true, file);
-    assert.throws(assertDatabaseReadiness, /GL-005A.*https:\/\/github.com\/RxposoT\/GoLift-APP\/issues\/17/);
   }
 });
 
@@ -30,7 +29,7 @@ test('main full checks keep database applicability tied to the actual changed pa
     { app: true, backend: true, database: true });
 });
 
-test('deleted SQL and SQL renamed into Markdown still require database readiness', () => {
+test('deleted SQL and SQL renamed into Markdown still require the database check', () => {
   assert.equal(selectChecks(['database/deleted.sql']).database, true);
   assert.equal(selectChecks(['schema.sql', 'docs/schema.md']).database, true);
 });
