@@ -16,6 +16,8 @@ A CI cria a base do zero e corre os testes em cada PR com alterações SQL ou em
 node scripts/verify.mjs --area database --full
 ```
 
+Se a base já estiver ligada, correr antes `npx supabase@3.8.0 db reset --local`, para aplicar as migrações novas.
+
 Um teste marcado com `todo` mostra uma falha conhecida e diz a tarefa que a fecha.
 
 ## Ficheiros antigos

@@ -1,8 +1,5 @@
--- GoLift — Seed Exercises (200+)
-INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALUES
--- ============================
--- PEITO (Peito)
--- ============================
+-- Catálogo inicial de exercícios (GL-005A, issue #17).
+insert into public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) values
 ('Supino Reto com Barra', 'Deitado no banco reto, empurra a barra para cima', NULL, 'Peito', 'Supino'),
 ('Supino Inclinado com Barra', 'Deitado no banco inclinado a 45°, empurra a barra', NULL, 'Peito', 'Supino'),
 ('Supino Declinado com Barra', 'Deitado no banco declinado, empurra a barra', NULL, 'Peito', 'Supino'),
@@ -19,10 +16,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Crossover de Cabos (Alto)', 'Cabos na posição alta, puxa para baixo e cruza', NULL, 'Peito', 'Isolamento'),
 ('Crossover de Cabos (Baixo)', 'Cabos na posição baixa, puxa para cima e cruza', NULL, 'Peito', 'Isolamento'),
 ('Pullover na Máquina', 'Deitado na máquina, puxa o peso de cima para baixo', NULL, 'Peito', 'Máquina'),
-
--- ============================
--- COSTAS (Costas)
--- ============================
 ('Puxada na Frente (Lat Pulldown)', 'Sentado na máquina, puxa a barra para o peito', NULL, 'Costas', 'Puxada'),
 ('Puxada Atrás (Lat Pulldown)', 'Sentado na máquina, puxa a barra atrás da nuca', NULL, 'Costas', 'Puxada'),
 ('Remada Curvada com Barra', 'Inclinado, barra no chão, puxa para a barriga', NULL, 'Costas', 'Remada'),
@@ -43,10 +36,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Remada Alta', 'Barra ou halteres, puxa para o queixo com cotovelos altos', NULL, 'Costas', 'Composto'),
 ('Hiperextensão (Lombar)', 'No banco romano, desce o tronco e sobe', NULL, 'Costas', 'Isolamento'),
 ('Pullover na Polia', 'Na polia alta, puxa o cabo de cima para baixo com braços esticados', NULL, 'Costas', 'Isolamento'),
-
--- ============================
--- OMBROS (Ombros)
--- ============================
 ('Desenvolvimento com Barra (Shoulder Press)', 'Sentado, barra à frente da cara, empurra para cima', NULL, 'Ombros', 'Press'),
 ('Desenvolvimento com Halteres', 'Sentado com halteres aos ombros, empurra para cima', NULL, 'Ombros', 'Press'),
 ('Desenvolvimento Máquina', 'Sentado na máquina, empurra os punhos para cima', NULL, 'Ombros', 'Máquina'),
@@ -62,10 +51,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Rotação Externa com Cabo', 'Cabo na cintura, roda o braço para fora', NULL, 'Ombros', 'Rotação'),
 ('Rotação Interna com Cabo', 'Cabo na cintura, roda o braço para dentro', NULL, 'Ombros', 'Rotação'),
 ('Y T W L (Ativação de Ombros)', 'No chão ou inclinado, faz movimentos Y T W L', NULL, 'Ombros', 'Ativação'),
-
--- ============================
--- BÍCEPS (Bíceps)
--- ============================
 ('Rosca Direta com Barra', 'Em pé, barra nas mãos, enrola para o peito', NULL, 'Bíceps', 'Rosca'),
 ('Rosca Direta com Halteres', 'Em pé, halteres nas mãos, enrola alternado', NULL, 'Bíceps', 'Rosca'),
 ('Rosca Martelo', 'Halteres com palmas viradas para o corpo, enrola', NULL, 'Bíceps', 'Rosca'),
@@ -79,10 +64,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Rosca no Banco Inclinado', 'Sentado no banco inclinado, halteres enrolam', NULL, 'Bíceps', 'Rosca'),
 ('Drag Curl', 'Barra nas mãos, enrola mantendo cotovelos para trás', NULL, 'Bíceps', 'Rosca'),
 ('21s (Rosca Parcial)', '7 infra + 7 supra + 7 completas = 21 repetições', NULL, 'Bíceps', 'Técnica'),
-
--- ============================
--- TRÍCEPS (Tríceps)
--- ============================
 ('Tríceps no Pulley (Corda)', 'No pulley alto, puxa a corda para baixo', NULL, 'Tríceps', 'Cabo'),
 ('Tríceps no Pulley (Barra Reta)', 'No pulley alto, puxa barra reta para baixo', NULL, 'Tríceps', 'Cabo'),
 ('Tríceps no Pulley (Unilateral)', 'No pulley alto, puxa com uma mão', NULL, 'Tríceps', 'Cabo'),
@@ -95,10 +76,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Extensão de Tríceps Acima da Cabeça', 'Em pé, haltere acima da cabeça, desce atrás e estende', NULL, 'Tríceps', 'Haltere'),
 ('Tríceps no Cabo (Inverso)', 'No pulley baixo, puxa o cabo para baixo com costas viradas', NULL, 'Tríceps', 'Cabo'),
 ('Diamond Push Ups', 'Flexões com mãos em diamante', NULL, 'Tríceps', 'Peso Corporal'),
-
--- ============================
--- PERNAS (Pernas)
--- ============================
 ('Agachamento (Squat) com Barra', 'Barra nas costas, agacha e sobe', NULL, 'Pernas', 'Agachamento'),
 ('Agachamento Frontal', 'Barra à frente dos ombros, agacha e sobe', NULL, 'Pernas', 'Agachamento'),
 ('Agachamento com Halteres (Goblet)', 'Haltere ao peito, agacha', NULL, 'Pernas', 'Agachamento'),
@@ -130,10 +107,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Sissy Squat', 'Agachamento com joelhos à frente, barra ou sem peso', NULL, 'Pernas', 'Agachamento'),
 ('Agachamento Isométrico (Wall Sit)', 'Costas na parede, agacha e segura', NULL, 'Pernas', 'Isométrico'),
 ('Step Up (Banco)', 'Sobe num banco com halteres', NULL, 'Pernas', 'Composto'),
-
--- ============================
--- ABDOMINAIS (Abdominais)
--- ============================
 ('Abdominal (Crunch)', 'Deitado no chão, eleva o tronco', NULL, 'Abdominais', 'Crunch'),
 ('Abdominal na Máquina', 'Sentado na máquina, enrola o tronco', NULL, 'Abdominais', 'Máquina'),
 ('Abdominal Invertido', 'Deitado, eleva as pernas e o quadril', NULL, 'Abdominais', 'Elevação'),
@@ -153,10 +126,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Dead Bug', 'Deitado de costas, alterna braço e perna opostos', NULL, 'Abdominais', 'Ativação'),
 ('Crunches com Cabo (Declinado)', 'No banco declinado com cabo na nuca, enrola', NULL, 'Abdominais', 'Cabo'),
 ('Elevação de Joelhos Suspenso', 'Suspenso na barra, eleva os joelhos ao peito', NULL, 'Abdominais', 'Elevação'),
-
--- ============================
--- CARDIO
--- ============================
 ('Corrida (Esteira)', 'Correr na passadeira', NULL, 'Cardio', 'Esteira'),
 ('Caminhada Inclinada', 'Andar na passadeira com inclinação', NULL, 'Cardio', 'Esteira'),
 ('Bicicleta Estacionária', 'Pedalar na bicicleta de ginásio', NULL, 'Cardio', 'Bicicleta'),
@@ -175,10 +144,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Batalha de Cordas (Battle Ropes)', 'Cordas grossas, faz ondas alternadas', NULL, 'Cardio', 'Cordas'),
 ('Slam Ball', 'Bola pesada, levanta e bate no chão', NULL, 'Cardio', 'Bola'),
 ('Kettlebell Swings', 'Kettlebell entre as pernas, balança para a frente', NULL, 'Cardio', 'Kettlebell'),
-
--- ============================
--- EXERCÍCIOS COMPOSTOS
--- ============================
 ('Clean and Press', 'Barra do chão ao peito e empurra para cima', NULL, 'Compostos', 'Olímpico'),
 ('Clean and Jerk', 'Barra do chão ao peito e acima da cabeça', NULL, 'Compostos', 'Olímpico'),
 ('Snatch (Arranco)', 'Barra do chão acima da cabeça num só movimento', NULL, 'Compostos', 'Olímpico'),
@@ -191,26 +156,16 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Man Maker', 'Flexão + remada + agachamento + press, tudo com halteres', NULL, 'Compostos', 'CrossFit'),
 ('Pistol Squat', 'Agachamento numa perna só', NULL, 'Compostos', 'Avançado'),
 ('Handstand Push Up', 'Pino na parede e desce com a cabeça ao chão', NULL, 'Compostos', 'Avançado'),
-
--- ============================
--- EXERCÍCIOS COM CABO / POLIA
--- ============================
 ('Crossover de Cabos (Peito)', 'No crossover, puxa os cabos para a frente', NULL, 'Cabo', 'Peito'),
 ('Puxada na Cara (Face Pull)', 'Cabo na altura da cara, puxa para trás', NULL, 'Cabo', 'Costas'),
 ('Tríceps Polia Alta', 'Na polia alta, puxa cabo para baixo com cotovelos fixos', NULL, 'Cabo', 'Tríceps'),
 ('Bíceps Polia Alta', 'Na polia alta, enrola o cabo para o peito', NULL, 'Cabo', 'Bíceps'),
 ('Remada no Cabo (Sentado)', 'Sentado no banco, puxa o cabo para a barriga', NULL, 'Cabo', 'Costas'),
 ('Puxada Tríceps (Corda)', 'Na polia alta com corda, puxa para baixo', NULL, 'Cabo', 'Tríceps'),
-('Elevação Lateral no Cabo', 'Cabo lateral, eleva o braço para o lado', NULL, 'Cabo', 'Ombros'),
-('Elevação Frontal no Cabo', 'Cabo à frente, eleva o braço', NULL, 'Cabo', 'Ombros'),
 ('Crossover Baixo (Peito)', 'Cabos na posição baixa, puxa para cima', NULL, 'Cabo', 'Peito'),
 ('Crunch no Cabo', 'No pulley alto com corda na nuca, enrola o tronco', NULL, 'Cabo', 'Abdominais'),
 ('Puxada Tríceps Inversa', 'Cabo baixo com costas viradas, puxa para baixo', NULL, 'Cabo', 'Tríceps'),
 ('Rotação Externa Cabo', 'Cabo na cintura, roda o braço para fora', NULL, 'Cabo', 'Ombros'),
-
--- ============================
--- MÁQUINAS ADICIONAIS
--- ============================
 ('Supino Máquina (Smith)', 'Na máquina Smith, supino reto', NULL, 'Máquina', 'Smith'),
 ('Agachamento Smith', 'Na máquina Smith, agachamento', NULL, 'Máquina', 'Smith'),
 ('Desenvolvimento Smith', 'Na máquina Smith, desenvolvimento sentado', NULL, 'Máquina', 'Smith'),
@@ -233,10 +188,6 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Glúteo (Máquina)', 'Na máquina de glúteo, empurra para trás', NULL, 'Máquina', 'Glúteos'),
 ('Gémeos (Máquina em Pé)', 'Na máquina de gémeos em pé, eleva calcanhares', NULL, 'Máquina', 'Gémeos'),
 ('Gémeos (Máquina Sentado)', 'Na máquina de gémeos sentado, eleva calcanhares', NULL, 'Máquina', 'Gémeos'),
-
--- ============================
--- YOGA / MOBILIDADE / RECUPERAÇÃO
--- ============================
 ('Cão Virado para Baixo (Downward Dog)', 'Posição de yoga, corpo em V invertido', NULL, 'Mobilidade', 'Yoga'),
 ('Cão Virado para Cima (Upward Dog)', 'Deitado de barriga, empurra o tronco para cima', NULL, 'Mobilidade', 'Yoga'),
 ('Postura da Criança (Child Pose)', 'Sentado sobre os calcanhares, tronco no chão', NULL, 'Mobilidade', 'Yoga'),
@@ -257,6 +208,3 @@ INSERT INTO public.exercises (nome, descricao, video, grupo_tipo, sub_tipo) VALU
 ('Abertura de Ancas (Hip Opener)', '4 apoios, passa uma perna para a frente', NULL, 'Mobilidade', 'Ativação'),
 ('Band Pull Apart', 'Banda elástica à frente, puxa para os lados', NULL, 'Mobilidade', 'Ativação'),
 ('Dislocates (Ombro)', 'Cabo ou toalha, roda os braços à frente e atrás', NULL, 'Mobilidade', 'Ativação');
-
--- Verify count
-SELECT COUNT(*) AS total_exercises FROM public.exercises;
