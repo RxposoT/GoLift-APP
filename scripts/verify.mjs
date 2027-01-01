@@ -2,15 +2,18 @@
 //   node scripts/verify.mjs                      o que mudou em relação a develop
 //   node scripts/verify.mjs --full               acrescenta as verificações lentas da CI
 //   node scripts/verify.mjs --area app|backend   só essa área, mesmo sem alterações
+//   node scripts/verify.mjs --area database --full   cria a base do zero e testa-a; precisa de Docker
 // Saída: 0 passou, 1 falhou, 3 não foi possível verificar.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertDatabaseReadiness, selectChecks } from './ci-paths.mjs';
+import { selectChecks } from './ci-paths.mjs';
 
 export class CannotVerify extends Error {}
+
+const SUPABASE = ['--yes', 'supabase@3.8.0'];
 
 const CHECKS = {
   app: {
@@ -25,6 +28,10 @@ const CHECKS = {
     ],
   },
   backend: { fast: [['Testes do backend', 'npm', ['test']]], full: [] },
+  database: {
+    fast: [['Criar a base do zero', 'npx', [...SUPABASE, 'db', 'start']]],
+    full: [['Testes de acesso', 'npx', [...SUPABASE, 'test', 'db']]],
+  },
   scripts: {
     fast: [['Testes dos scripts', 'node', ['--test', 'scripts/*.test.mjs', '.github/release/*.test.cjs']]],
     full: [],
@@ -68,7 +75,7 @@ function assertReady(root, areas) {
     throw new CannotVerify(`O projeto usa Node ${wanted} e este computador tem ${current}.`);
   }
   if (current !== wanted) console.warn(`Aviso: o projeto fixa Node ${wanted} e está a correr ${current}.`);
-  for (const area of areas.filter(name => name !== 'scripts')) {
+  for (const area of areas.filter(name => existsSync(path.join(root, name, 'package.json')))) {
     if (!existsSync(path.join(root, area, 'node_modules'))) {
       throw new CannotVerify(`Faltam dependências. Correr: cd ${area} && npm ci`);
     }
@@ -79,7 +86,7 @@ function runCheck(root, area, [label, command, args]) {
   return new Promise(resolve => {
     const started = Date.now();
     const child = spawn(command, args, {
-      cwd: area === 'scripts' ? root : path.join(root, area),
+      cwd: ['scripts', 'database'].includes(area) ? root : path.join(root, area),
       env: { ...process.env, CI: 'true' },
       shell: process.platform === 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -98,25 +105,21 @@ export async function verify(root, { full = false, area } = {}) {
   const { areas, database } = area ? { areas: [area], database: false } : selectAreas(readChanges(root).files);
   assertReady(root, areas);
   const results = [];
-  if (database) {
-    try { assertDatabaseReadiness(); } catch (error) {
-      results.push({ label: 'Base de dados', ok: false, output: error.message, seconds: 0 });
-    }
-  }
   // As rápidas correm em paralelo; as lentas só depois, para não competirem com os testes.
   for (const group of full ? ['fast', 'full'] : ['fast']) {
     const checks = areas.flatMap(name => CHECKS[name][group].map(check => runCheck(root, name, check)));
     results.push(...await Promise.all(checks));
   }
-  return { ok: results.every(result => result.ok), results };
+  return { ok: results.every(result => result.ok), results, database };
 }
 
-export function report({ ok, results }, showAll = false) {
-  if (!results.length) return 'Nada para verificar: só mudaram documentos, ou nada mudou.';
+export function report({ ok, results, database }, showAll = false) {
+  const note = database ? ['Base de dados por testar aqui: a CI cria-a do zero e testa-a no PR.'] : [];
+  if (!results.length) return note[0] ?? 'Nada para verificar: só mudaram documentos, ou nada mudou.';
   const details = results.filter(result => showAll || !result.ok)
     .map(result => `\n--- ${result.label} ---\n${result.output.trim()}\n`);
   const summary = results.map(result => `${result.ok ? '✓' : '✗'} ${result.label} (${result.seconds} s)`);
-  return [...details, ...summary, ok ? 'Verificação aprovada.' : 'Verificação falhou.'].join('\n');
+  return [...details, ...summary, ...note, ok ? 'Verificação aprovada.' : 'Verificação falhou.'].join('\n');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

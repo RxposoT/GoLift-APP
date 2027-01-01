@@ -42,10 +42,10 @@ Acompanhamento de treinos, planos com IA, métricas de progresso, gamificação 
 - **Google Gemini AI** (planos + relatórios)
 - **Helmet** + **express-rate-limit** (segurança)
 
-### Base de Dados (`database/`)
+### Base de Dados (`supabase/migrations/`)
 
 - **PostgreSQL** via Supabase
-- Migrations versionadas (`migration-*`)
+- Migrações versionadas, testadas na CI
 - Edge Functions para notificações push
 
 ---
@@ -73,8 +73,8 @@ GoLift/
 │   │   ├── routes/
 │   │   └── services/
 │   └── server.js
-├── database/               # Migrations SQL
-├── supabase/               # Edge Functions
+├── database/               # Notas da base de dados e SQL histórico
+├── supabase/               # Migrações, testes de acesso e Edge Functions
 ├── .github/workflows/      # CI/CD
 ├── DESIGN.md               # Design system
 ├── PRODUCT.md              # Product register

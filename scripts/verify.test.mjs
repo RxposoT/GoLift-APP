@@ -58,6 +58,7 @@ test('o relatório mostra só a saída do que falhou', () => {
   const text = report({ ok: false, results: [...failed.results, { label: 'Lint', ok: true, output: 'ruído', seconds: 2 }] });
   assert.match(text, /erro X/);
   assert.doesNotMatch(text, /ruído/);
+  assert.match(report({ ok: true, results: [], database: true }), /por testar aqui/);
 });
 
 test('bloqueia duas vezes, liberta à terceira com aviso e não repete o mesmo código', async t => {

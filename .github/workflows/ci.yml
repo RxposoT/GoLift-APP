@@ -102,24 +102,24 @@ jobs:
         working-directory: .
         run: node scripts/verify.mjs --area backend --full
 
-  database-readiness:
-    name: Database readiness
+  database-quality:
+    name: Database quality
     needs: changes
     if: needs.changes.outputs.database == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Require a ratified database baseline and real SQL validation
-        run: node --input-type=module -e "import { assertDatabaseReadiness } from './scripts/ci-paths.mjs'; assertDatabaseReadiness();"
+      - name: Verify database
+        run: node scripts/verify.mjs --area database --full
 
   quality-gate:
     name: CI Gate
     if: always()
-    needs: [changes, app-quality, backend-quality, database-readiness]
+    needs: [changes, app-quality, backend-quality, database-quality]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -135,7 +135,7 @@ jobs:
           BACKEND_REQUIRED: ${{ needs.changes.outputs.backend }}
           BACKEND_RESULT: ${{ needs.backend-quality.result }}
           DATABASE_REQUIRED: ${{ needs.changes.outputs.database }}
-          DATABASE_RESULT: ${{ needs.database-readiness.result }}
+          DATABASE_RESULT: ${{ needs.database-quality.result }}
         run: |
           node --input-type=module <<'NODE'
           import { assertQualityResults } from './scripts/ci-paths.mjs';
