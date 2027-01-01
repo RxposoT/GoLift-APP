@@ -45,7 +45,7 @@ Acompanhamento de treinos, planos com IA, métricas de progresso, gamificação 
 ### Base de Dados (`supabase/migrations/`)
 
 - **PostgreSQL** via Supabase
-- Migrations versionadas (`migration-*`)
+- Migrações versionadas, testadas na CI
 - Edge Functions para notificações push
 
 ---
