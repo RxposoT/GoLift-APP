@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'a@exemplo.test', '{"nome":"Conta A"}'),
@@ -34,6 +34,7 @@ select is((select count(*)::integer from pg_tables where schemaname = 'public'),
 select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$,
   'Todas as tabelas têm regras de acesso ativas');
 select is((select nome from profiles where email = 'a@exemplo.test'), 'Conta A', 'O registo cria o perfil');
+select cmp_ok((select count(*)::integer from exercises where id > 0), '>=', 200, 'O catálogo tem exercícios');
 
 -- Conta A
 set local role authenticated;
