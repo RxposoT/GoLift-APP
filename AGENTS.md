@@ -28,11 +28,19 @@ Before any design/UI work, read:
 
 - `app/src/app/` — Expo Router screens (file-based routing)
 - `app/src/components/` — Reusable UI and feature components
-- `app/src/contexts/` — React contexts (Auth, Theme, Communities, etc.)
+- `app/src/contexts/` — React contexts (Auth, Theme, etc.)
 - `app/src/services/` — API services (Supabase client, caching)
 - `app/src/styles/` — Theme definitions, design tokens, global CSS
 - `app/src/hooks/` — Custom React hooks
 - `app/src/utils/` — Utility functions
+
+## Onde fica cada coisa
+
+- Regras: este ficheiro e docs/WORKFLOW.md.
+- Estado das tarefas: issues e PRs do GitHub, e em mais lado nenhum.
+- Especificações: docs/sdd/GL-XXX/.
+- Decisões: docs/decisoes/, uma nota curta por decisão.
+- Memória do Project: só preferências e armadilhas, nunca estados.
 
 ## Workflow obrigatório
 

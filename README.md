@@ -2,7 +2,7 @@
 
 Aplicação completa de fitness com **React Native (Expo)** + **backend Node.js/Express** + **Supabase**.
 
-Acompanhamento de treinos, planos com IA, métricas de progresso, comunidades com chat em tempo real, gamificação, notificações push e modo offline.
+Acompanhamento de treinos, planos com IA, métricas de progresso, gamificação e notificações.
 
 ---
 
@@ -17,10 +17,8 @@ Acompanhamento de treinos, planos com IA, métricas de progresso, comunidades co
 | Métricas & Progresso (gráficos, calendário, recordes) | ✅ |
 | Plano de treino com IA (Google Gemini) | ✅ |
 | Relatório IA de desempenho | ✅ |
-| Comunidades com chat em tempo real | ✅ |
 | Perfil & Gamificação (níveis, streaks) | ✅ |
 | Notificações Push (Expo + Edge Functions) | ✅ |
-| Offline-First (cache + sync queue) | ✅ |
 | Modo escuro/claro | ✅ |
 | CI/CD (GitHub Actions + EAS Build) | ✅ |
 | Testes unitários (Jest + RTN) | ✅ |
@@ -80,7 +78,7 @@ GoLift/
 ├── .github/workflows/      # CI/CD
 ├── DESIGN.md               # Design system
 ├── PRODUCT.md              # Product register
-└── PLAN.md                 # Development plan
+└── docs/WORKFLOW.md        # Forma de trabalho
 ```
 
 ---
@@ -143,7 +141,7 @@ npx jest              # correr todos os testes
 npx jest --watch      # modo watch
 ```
 
-31 testes distribuídos por 5 suites (Auth, Comunidades, Métricas, API helpers).
+Testes da app em `app/__tests__/`. No backend, `npm test`.
 
 ---
 
